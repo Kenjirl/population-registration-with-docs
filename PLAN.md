@@ -50,35 +50,35 @@ Storage: a private bucket `templates`, holding files such as `surat_keterangan.d
 
 We work through these in order, one phase per session. Each phase ends with a check you can see in the browser; tick it when it passes.
 
-- [ ] **Phase 1: Scaffold the app**
+- [x] **Phase 1: Scaffold the app**
   Run `npx create-next-app@latest` in this folder (TypeScript, App Router, Tailwind). Init git and push to a new GitHub repo.
   Done when: `npm run dev` shows the starter page at `http://localhost:3000`.
 
-- [ ] **Phase 2: Connect Supabase**
+- [x] **Phase 2: Connect Supabase**
   Create the `penduduk` table and the `templates` bucket in the Supabase dashboard. Put the project URL and keys in `.env.local` (never committed). Add `@supabase/supabase-js` and one server-side client file.
   Done when: a test page lists rows you inserted by hand in the dashboard.
 
-- [ ] **Phase 3: Resident CRUD**
+- [x] **Phase 3: Resident CRUD**
   Pages: list with search by name or NIK, create form, edit form, delete button. Use Server Actions; validate NIK (16 digits, unique) on the server.
   Done when: you can add, edit and delete a resident from the browser.
 
-- [ ] **Phase 4: Make the template**
+- [x] **Phase 4: Make the template**
   Write `surat_keterangan.docx` in Word with tags like `{nama}`, `{nik}`, `{alamat}`. Type each tag in one go, so Word keeps it in one piece. Upload it to the `templates` bucket from the dashboard.
   Done when: the file shows in the bucket.
 
-- [ ] **Phase 5: Generate the document**
+- [x] **Phase 5: Generate the document**
   API route `GET /api/penduduk/[id]/surat`: fetch the resident, download the template, fill it with `docxtemplater`, return it as a `.docx` attachment. Add a Download button on the resident page.
   Done when: the downloaded file opens in Word with the resident's data filled in.
 
-- [ ] **Phase 6: Print preview**
+- [x] **Phase 6: Print preview**
   A Print button fetches the same route, renders it with `docx-preview`, then calls `window.print()`.
   Done when: the print dialog shows the filled letter.
 
-- [ ] **Phase 7: Keep-alive cron**
+- [x] **Phase 7: Keep-alive cron**
   Add `/api/keepalive` and `vercel.json` (see the next section).
   Done when: calling the route locally returns 200.
 
-- [ ] **Phase 8: Deploy**
+- [x] **Phase 8: Deploy**
   Import the GitHub repo in Vercel, add the same env vars plus `CRON_SECRET`, deploy.
   Done when: the live URL does Phases 3, 5 and 6, and the cron shows a successful run in the Vercel dashboard the next day.
 

@@ -48,7 +48,7 @@ export async function savePenduduk(id: string | null, _prev: FormState, formData
     }
 
     revalidatePath('/penduduk')
-    redirect('/penduduk')
+    redirect('/penduduk?pesan=disimpan')
 }
 
 export async function deletePenduduk(id: string) {
@@ -56,5 +56,5 @@ export async function deletePenduduk(id: string) {
     if (error) throw new Error(error.message)
 
     revalidatePath('/penduduk')
-    redirect('/penduduk')
+    redirect('/penduduk?pesan=dihapus')
 }

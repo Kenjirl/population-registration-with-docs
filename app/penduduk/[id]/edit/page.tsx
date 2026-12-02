@@ -1,8 +1,12 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
+import { Card, Page, PageHeader } from '@/components/ui'
 import { supabase } from '@/lib/supabase'
 import { deletePenduduk, savePenduduk, type Penduduk } from '../../actions'
 import { DeleteButton, PendudukForm } from '../../form'
+
+export const metadata: Metadata = { title: 'Ubah Data Penduduk' }
 
 type Props = { params: Promise<{ id: string }> }
 
@@ -14,20 +18,44 @@ async function EditForm({ params }: Props) {
     return (
         <>
             <PendudukForm action={savePenduduk.bind(null, id)} penduduk={data} />
-            <div className="mt-8 border-t pt-4 max-w-lg">
+            {/* not <Card>: its slate border would win over the red one */}
+            <section aria-labelledby="zona" className="mt-10 rounded-lg border border-red-200 bg-white p-5 sm:p-6">
+                <h2 id="zona" className="font-semibold text-red-800">Zona berbahaya</h2>
+                <p className="mb-4 mt-1 text-sm text-slate-700">
+                    Menghapus data {data.nama} tidak bisa dibatalkan.
+                </p>
                 <DeleteButton action={deletePenduduk.bind(null, id)} />
-            </div>
+            </section>
         </>
+    )
+}
+
+function FormSkeleton() {
+    return (
+        <div aria-busy="true" aria-label="Memuat data penduduk" className="space-y-4">
+            {[0, 1].map((i) => (
+                <Card key={i} className="space-y-4 p-6">
+                    <div className="h-5 w-24 rounded bg-slate-200" />
+                    <div className="h-11 rounded-md bg-slate-100" />
+                    <div className="h-11 rounded-md bg-slate-100" />
+                </Card>
+            ))}
+        </div>
     )
 }
 
 export default function EditPage({ params }: Props) {
     return (
-        <main className="p-8">
-            <h1 className="mb-4 text-2xl font-bold">Ubah Penduduk</h1>
-            <Suspense fallback={<p>Memuat data...</p>}>
-                <EditForm params={params} />
-            </Suspense>
-        </main>
+        <Page>
+            <div className="max-w-3xl">
+                <PageHeader
+                    crumbs={[{ href: '/', label: 'Beranda' }, { href: '/penduduk', label: 'Data Penduduk' }, { label: 'Ubah' }]}
+                    title="Ubah Data Penduduk"
+                />
+                <Suspense fallback={<FormSkeleton />}>
+                    <EditForm params={params} />
+                </Suspense>
+            </div>
+        </Page>
     )
 }

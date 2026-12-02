@@ -1,70 +1,160 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Suspense } from 'react'
+import { Badge, button, Card, formatNik, input, Page, PageHeader } from '@/components/ui'
 import { supabase } from '@/lib/supabase'
 
-type Props = { searchParams: Promise<{ q?: string }> }
+export const metadata: Metadata = { title: 'Data Penduduk' }
+
+type Props = { searchParams: Promise<{ q?: string; pesan?: string }> }
+
+const PESAN: Record<string, string> = {
+    disimpan: 'Data penduduk berhasil disimpan.',
+    dihapus: 'Data penduduk berhasil dihapus.',
+}
+
+const GENDER = { L: 'Laki-laki', P: 'Perempuan' } as const
 
 async function PendudukTable({ searchParams }: Props) {
-    const { q = '' } = await searchParams
+    const { q = '', pesan } = await searchParams
     // shortcut: drops punctuation (e.g. the ' in Ma'ruf) so it can't break the filter syntax; fine for a demo
     const term = q.replace(/[^\p{L}\p{N} ]/gu, '').trim()
+    // NIKs are shown in groups ("320101 120590 0001"), so a pasted NIK may contain spaces
+    const nikTerm = term.replace(/ /g, '')
 
-    let query = supabase.from('penduduk').select('id, nik, nama, alamat').order('nama')
-    if (term) query = query.or(`nama.ilike.*${term}*,nik.ilike.*${term}*`)
+    let query = supabase.from('penduduk').select('id, nik, nama, jenis_kelamin, alamat').order('nama')
+    if (term) query = query.or(`nama.ilike.*${term}*,nik.ilike.*${nikTerm}*`)
     const { data, error } = await query
-
-    if (error) return <p className="text-red-600">Error: {error.message}</p>
 
     return (
         <>
-            <form className="mb-4 flex gap-2">
-                <input name="q" defaultValue={q} placeholder="Cari nama atau NIK"
-                    aria-label="Cari nama atau NIK" className="w-72 rounded border border-gray-300 px-3 py-2" />
-                <button className="rounded border px-4 py-2">Cari</button>
-            </form>
-
-            {data.length === 0 ? (
-                <p>Tidak ada data.</p>
-            ) : (
-                <table className="w-full max-w-3xl text-left">
-                    <thead>
-                        <tr className="border-b">
-                            <th className="py-2">NIK</th>
-                            <th>Nama</th>
-                            <th>Alamat</th>
-                            <th></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {data.map((p) => (
-                            <tr key={p.id} className="border-b">
-                                <td className="py-2">{p.nik}</td>
-                                <td>{p.nama}</td>
-                                <td>{p.alamat}</td>
-                                <td className="space-x-3">
-                                    <Link href={`/penduduk/${p.id}/edit`} className="text-blue-600">Ubah</Link>
-                                    <a href={`/api/penduduk/${p.id}/surat`} className="text-blue-600">Unduh surat</a>
-                                    <a href={`/penduduk/${p.id}/cetak`} target="_blank" className="text-blue-600">Cetak</a>
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
+            {pesan && PESAN[pesan] && (
+                <p role="status" className="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-900">
+                    {PESAN[pesan]}
+                </p>
             )}
+            <Card>
+                <form className="flex flex-wrap items-center gap-2 border-b border-slate-200 p-4">
+                    <input name="q" defaultValue={q} placeholder="Cari nama atau NIK" aria-label="Cari nama atau NIK"
+                        className={`${input} w-full sm:w-72`} />
+                    <button className={button()}>Cari</button>
+                    {q && <Link href="/penduduk" className={button()}>Reset</Link>}
+                    {data && <span className="text-sm text-slate-600 sm:ml-auto">{data.length} data ditemukan</span>}
+                </form>
+
+                {error ? (
+                    <div role="alert" className="p-6">
+                        <p className="font-medium text-red-800">Data penduduk tidak bisa dimuat.</p>
+                        <p className="mt-1 text-sm text-slate-700">{error.message}. Muat ulang halaman ini; jika masih gagal, periksa koneksi ke Supabase.</p>
+                    </div>
+                ) : data.length === 0 ? (
+                    <div className="px-6 py-12 text-center">
+                        {q ? (
+                            <>
+                                <p className="font-medium">Tidak ada hasil untuk “{q}”.</p>
+                                <p className="mt-1 text-sm text-slate-600">Periksa ejaan nama, atau cari dengan sebagian NIK.</p>
+                                <Link href="/penduduk" className={`${button()} mt-4`}>Tampilkan semua data</Link>
+                            </>
+                        ) : (
+                            <>
+                                <p className="font-medium">Belum ada data penduduk.</p>
+                                <p className="mt-1 text-sm text-slate-600">Tambahkan penduduk pertama untuk mulai mencatat.</p>
+                                <Link href="/penduduk/baru" className={`${button('primary')} mt-4`}>Tambah penduduk</Link>
+                            </>
+                        )}
+                    </div>
+                ) : (
+                    <div className="relative overflow-x-auto" /* relative keeps the sr-only labels inside the scroller on phones */>
+                        <table className="w-full min-w-[720px] text-left">
+                            <thead className="bg-slate-50 text-[13px] text-slate-700">
+                                <tr className="border-b border-slate-200">
+                                    <th className="px-4 py-2.5 font-semibold">NIK</th>
+                                    <th className="px-4 py-2.5 font-semibold">Nama</th>
+                                    <th className="px-4 py-2.5 font-semibold">Jenis kelamin</th>
+                                    <th className="px-4 py-2.5 font-semibold">Alamat</th>
+                                    <th className="px-4 py-2.5"><span className="sr-only">Aksi</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {data.map((p) => (
+                                    // relative: the name link's ::after stretches over the whole row, so any click on it opens the edit page
+                                    <tr key={p.id} className="relative border-b border-slate-100 last:border-0 hover:bg-slate-50 has-[:popover-open]:bg-slate-50 has-[.row-link:focus-visible]:outline-2 has-[.row-link:focus-visible]:-outline-offset-2 has-[.row-link:focus-visible]:outline-accent">
+                                        <td className="whitespace-nowrap px-4 py-3 font-mono text-[13.5px] tabular-nums">{formatNik(p.nik)}</td>
+                                        <td className="px-4 py-3">
+                                            <Link href={`/penduduk/${p.id}/edit`} className="row-link font-medium after:absolute after:inset-0 focus-visible:outline-none">
+                                                {p.nama}<span className="sr-only">, ubah data</span>
+                                            </Link>
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            {p.jenis_kelamin ? <Badge>{GENDER[p.jenis_kelamin as 'L' | 'P']}</Badge> : <span className="text-slate-600">-</span>}
+                                        </td>
+                                        <td className="px-4 py-3 text-slate-700">{p.alamat ?? '-'}</td>
+                                        <td className="whitespace-nowrap px-4 py-1.5 text-right">
+                                            <CetakMenu id={p.id} nama={p.nama} />
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+            </Card>
         </>
+    )
+}
+
+// Native popover: no JS, closes on Escape or a click outside. Anchored to its button below,
+// flipping above when there is no room. Browsers without anchor positioning show it centred instead.
+function CetakMenu({ id, nama }: { id: string; nama: string }) {
+    const menuId = `cetak-${id}`
+    return (
+        <>
+            {/* relative z-10: sits above the row's stretched edit link */}
+            <button popoverTarget={menuId} className={`${button()} relative z-10 min-h-10 text-sm`}>
+                Cetak Dokumen<span className="sr-only">: {nama}</span>
+                <span aria-hidden="true" className="ml-1.5 text-slate-500">▾</span>
+            </button>
+            <div id={menuId} popover="auto"
+                className="inset-auto m-0 my-1 w-64 rounded-lg border border-slate-200 bg-white p-1.5 text-left text-slate-900 shadow-lg [position-area:bottom_span-left] [position-try-fallbacks:flip-block]">
+                <p className="px-2.5 pb-1 pt-1.5 text-[13px] text-slate-600">Pilih dokumen</p>
+                <a href={`/penduduk/${id}/cetak`} target="_blank"
+                    className="flex min-h-11 items-center rounded-md px-2.5 font-medium hover:bg-slate-100 focus-visible:bg-slate-100">
+                    Surat Keterangan Domisili
+                </a>
+            </div>
+        </>
+    )
+}
+
+function TableSkeleton() {
+    return (
+        <Card>
+            <div className="border-b border-slate-200 p-4"><div className="h-11 w-full rounded-md bg-slate-100 sm:w-72" /></div>
+            <div aria-busy="true" aria-label="Memuat data penduduk" className="divide-y divide-slate-100">
+                {[0, 1, 2, 3, 4].map((i) => (
+                    <div key={i} className="flex gap-6 px-4 py-4">
+                        <div className="h-4 w-40 rounded bg-slate-200" />
+                        <div className="h-4 w-32 rounded bg-slate-200" />
+                        <div className="hidden h-4 w-48 rounded bg-slate-200 sm:block" />
+                    </div>
+                ))}
+            </div>
+        </Card>
     )
 }
 
 export default function PendudukPage({ searchParams }: Props) {
     return (
-        <main className="p-8">
-            <div className="mb-4 flex items-center justify-between max-w-3xl">
-                <h1 className="text-2xl font-bold">Data Penduduk</h1>
-                <Link href="/penduduk/baru" className="rounded bg-blue-600 px-4 py-2 text-white">Tambah</Link>
-            </div>
-            <Suspense fallback={<p>Memuat data...</p>}>
+        <Page>
+            <PageHeader
+                crumbs={[{ href: '/', label: 'Beranda' }, { label: 'Data Penduduk' }]}
+                title="Data Penduduk"
+                description="Cari, ubah, dan cetak surat keterangan penduduk Desa."
+                actions={<Link href="/penduduk/baru" className={button('primary')}>Tambah penduduk</Link>}
+            />
+            <Suspense fallback={<TableSkeleton />}>
                 <PendudukTable searchParams={searchParams} />
             </Suspense>
-        </main>
+        </Page>
     )
 }

@@ -1,11 +1,20 @@
+import type { Metadata } from 'next'
+import { Page, PageHeader } from '@/components/ui'
 import { savePenduduk } from '../actions'
 import { PendudukForm } from '../form'
 
+export const metadata: Metadata = { title: 'Tambah Penduduk' }
+
 export default function TambahPage() {
     return (
-        <main className="p-8">
-            <h1 className="mb-4 text-2xl font-bold">Tambah Penduduk</h1>
-            <PendudukForm action={savePenduduk.bind(null, null)} />
-        </main>
+        <Page>
+            <div className="max-w-3xl">
+                <PageHeader
+                    crumbs={[{ href: '/', label: 'Beranda' }, { href: '/penduduk', label: 'Data Penduduk' }, { label: 'Tambah' }]}
+                    title="Tambah Penduduk"
+                />
+                <PendudukForm action={savePenduduk.bind(null, null)} />
+            </div>
+        </Page>
     )
 }

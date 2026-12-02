@@ -1,13 +1,16 @@
 'use client'
 
 import { renderAsync } from 'docx-preview'
+import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
+import { button } from '@/components/ui'
 
 export function PrintDocument() {
     const { id } = useParams<{ id: string }>()
     const container = useRef<HTMLDivElement>(null)
     const [error, setError] = useState('')
+    const [ready, setReady] = useState(false)
 
     useEffect(() => {
         // In dev, React runs effects twice; this stops the first run from rendering a second copy
@@ -21,6 +24,12 @@ export function PrintDocument() {
                 if (cancelled || !container.current) return
 
                 await renderAsync(blob, container.current, undefined, { inWrapper: false })
+                if (cancelled) return
+                setReady(true)
+
+                // Print only once the letter is actually on screen: fonts loaded, then two frames so the browser has painted it
+                await document.fonts.ready
+                await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
                 if (!cancelled) window.print()
             } catch (e) {
                 if (!cancelled) setError(e instanceof Error ? e.message : String(e))
@@ -38,15 +47,30 @@ export function PrintDocument() {
             {/* The document's own margins are inside the rendered page, so the printer adds none */}
             <style>{'@media print { @page { margin: 0 } }'}</style>
 
-            <div className="flex gap-3 p-4 print:hidden">
-                <button onClick={() => window.print()} className="rounded bg-blue-600 px-4 py-2 text-white">
-                    Cetak
-                </button>
-                <a href="/penduduk" className="px-4 py-2">Kembali</a>
+            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 print:hidden">
+                <h1 className="text-lg font-semibold">Surat Keterangan Domisili</h1>
+                <div className="flex flex-wrap gap-2">
+                    <Link href="/penduduk" className={button()}>Kembali ke Data Penduduk</Link>
+                    <button onClick={() => window.print()} disabled={!ready} className={button('primary')}>Cetak surat</button>
+                </div>
             </div>
 
-            {error && <p role="alert" className="whitespace-pre-wrap p-4 text-red-600">{error}</p>}
-            <div ref={container} />
+            {error && (
+                <div role="alert" className="mx-auto mb-4 max-w-6xl px-4 sm:px-6 print:hidden">
+                    <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-red-900">
+                        <p className="font-medium">Surat tidak bisa disiapkan.</p>
+                        <p className="mt-0.5 whitespace-pre-wrap text-sm">{error}</p>
+                    </div>
+                </div>
+            )}
+
+            {/* Desk: grey band, each rendered page sits on it like a sheet of paper. On paper none of this shows. */}
+            {/* Table shading from the template is dropped (!: it is an inline style), since browsers skip it on paper anyway */}
+            <div className="[&_:is(table,td,th)]:bg-transparent! overflow-x-auto border-t border-slate-300 bg-slate-200 px-4 py-8 print:overflow-visible print:border-0 print:bg-transparent print:p-0">
+                {!ready && !error && <p role="status" className="py-24 text-center text-slate-700">Menyiapkan surat...</p>}
+                <div ref={container}
+                    className="mx-auto flex w-fit flex-col gap-8 print:block [&>section.docx]:bg-white [&>section.docx]:shadow-[0_1px_3px_rgb(15_23_42/0.12),0_8px_24px_rgb(15_23_42/0.12)] print:[&>section.docx]:shadow-none" />
+            </div>
         </>
     )
 }

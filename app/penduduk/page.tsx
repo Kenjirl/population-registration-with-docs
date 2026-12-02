@@ -41,8 +41,9 @@ async function PendudukTable({ searchParams }: Props) {
                                 <td className="py-2">{p.nik}</td>
                                 <td>{p.nama}</td>
                                 <td>{p.alamat}</td>
-                                <td>
+                                <td className="space-x-3">
                                     <Link href={`/penduduk/${p.id}/edit`} className="text-blue-600">Ubah</Link>
+                                    <a href={`/api/penduduk/${p.id}/surat`} className="text-blue-600">Unduh surat</a>
                                 </td>
                             </tr>
                         ))}

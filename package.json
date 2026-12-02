@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
+    "docx-preview": "^0.4.1",
     "docxtemplater": "^3.71.1",
     "next": "16.4.6",
     "pizzip": "^3.3.0",

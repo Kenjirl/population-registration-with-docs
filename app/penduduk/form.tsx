@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useActionState, useId, useRef, type ReactNode } from 'react'
+import { useActionState, useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { ADMIN_ONLY, AdminPill, button, Card, input, PageHeader } from '@/components/ui'
 import type { FormState, Penduduk } from './actions'
 
@@ -122,6 +122,8 @@ export function DeleteButton({ action, nama, label = 'Hapus data', className = '
     const [error, formAction, pending] = useActionState(action, '')
     const dialog = useRef<HTMLDialogElement>(null)
     const titleId = useId() // several delete buttons can share a page (template list)
+    // Deleting redirects to the list while this page stays mounted but hidden: an open modal would make the list inert
+    useLayoutEffect(() => () => dialog.current?.close(), [])
     return (
         <>
             <button type="button" onClick={() => dialog.current?.showModal()} className={`${button('danger')} ${className}`}>

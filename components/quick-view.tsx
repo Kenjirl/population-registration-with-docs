@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect, useRef, type ComponentProps, type MouseEvent, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ComponentProps, type MouseEvent, type ReactNode } from 'react'
 
 // True when this tab opened the drawer with a click, so closing can step Back instead of adding a history entry
 let openedHere = false
@@ -30,16 +30,26 @@ export function QuickViewLink({ id, ...props }: ComponentProps<typeof Link> & { 
 // Native modal <dialog>: the browser traps focus, makes the page inert, and closes on Escape
 export function QuickViewDrawer({ id, labelledBy, children }: { id: string; labelledBy: string; children: ReactNode }) {
     const ref = useRef<HTMLDialogElement>(null)
+    const hidden = useRef(false)
     const router = useRouter()
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         const dialog = ref.current
+        hidden.current = false
         if (dialog && !dialog.open) dialog.showModal()
-        // Unmounts on ×, Escape and Back alike; focus goes back to the name once the list is interactive again
-        return () => { requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-lihat="${id}"]`)?.focus()) }
+        return () => {
+            // Next keeps a left page mounted but hidden (cacheComponents' <Activity>): an open modal would leave
+            // the next page inert, so close it here; hidden stops onClose from navigating back
+            hidden.current = true
+            dialog?.close()
+            // Runs on ×, Escape and Back alike; focus goes back to the name once the list is interactive again
+            requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-lihat="${id}"]`)?.focus())
+        }
     }, [id])
 
     const leave = () => {
+        // close events arrive late: skip the one from hiding, and one whose dialog already reopened (Activity or Strict Mode showing it again)
+        if (hidden.current || ref.current?.open) return
         if (openedHere) {
             openedHere = false
             router.back()

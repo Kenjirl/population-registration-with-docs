@@ -59,6 +59,13 @@ export function Nav({ pathname, account }: { pathname?: string; account: ReactNo
     )
 }
 
+// Carries the current page so login can send the admin back to it
+export function LoginLink() {
+    const pathname = usePathname()
+    const href = pathname === '/login' ? '/login' : `/login?next=${encodeURIComponent(pathname)}`
+    return <Link href={href} className={`${button()} whitespace-nowrap px-3 text-sm`}>Masuk admin</Link>
+}
+
 export function ActiveNav({ account }: { account: ReactNode }) {
     return <Nav pathname={usePathname()} account={account} />
 }

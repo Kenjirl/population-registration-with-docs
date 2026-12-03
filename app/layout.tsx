@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ActiveNav, Nav } from "@/components/nav";
+import { ActiveNav, LoginLink, Nav } from "@/components/nav";
 import { button } from "@/components/ui";
+import { isAdmin } from "@/lib/auth";
+import { logoutAction } from "./login/actions";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -25,15 +27,30 @@ export const metadata: Metadata = {
     "Sistem Informasi Kependudukan Desa: mencatat, mencari, dan mencetak surat keterangan penduduk. Proyek belajar dengan data fiktif.",
 };
 
-// shortcut: always "Tamu" until UI-11 adds isAdmin()
-const account = (
-  <div className="flex items-center justify-between gap-2">
-    <div>
-      <p className="font-semibold">Tamu</p>
-      <p className="text-[13px] text-slate-600">Hanya data tamu</p>
+async function Account() {
+  const admin = await isAdmin();
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <div>
+        <p className="font-semibold">{admin ? "Admin" : "Tamu"}</p>
+        <p className="text-[13px] text-slate-600">{admin ? "Semua data" : "Hanya data tamu"}</p>
+      </div>
+      {admin ? (
+        <form action={logoutAction}>
+          <button className={`${button()} px-3 text-sm`}>Keluar</button>
+        </form>
+      ) : (
+        <LoginLink />
+      )}
     </div>
-    <Link href="/login" className={`${button()} whitespace-nowrap px-3 text-sm`}>Masuk admin</Link>
-  </div>
+  );
+}
+
+// isAdmin() reads cookies, so the account streams in; the fallback keeps the space without guessing who is logged in
+const account = (
+  <Suspense fallback={<div className="h-11" />}>
+    <Account />
+  </Suspense>
 );
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

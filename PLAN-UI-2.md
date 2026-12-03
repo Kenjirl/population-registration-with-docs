@@ -85,7 +85,7 @@ Before any code: one mockup covering the sidebar, the login page, the list with 
 
     Done when: the sidebar shows on every page, the active link is marked, and at 375 px the menu opens and closes by keyboard.
 
-- [ ] **UI-11: Admin login**
+- [x] **UI-11: Admin login**
 
     - `lib/auth.ts` (server-only):
         - `isAdmin()` reads and verifies the cookie.

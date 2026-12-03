@@ -165,7 +165,7 @@ Before any code: one mockup covering the sidebar, the login page, the list with 
 
     Done when: the panel opens and closes by mouse, keyboard and Back, focus returns to the name, and the data matches the edit page.
 
-- [ ] **UI-19: Quick search (⌘K)**
+- [x] **UI-19: Quick search (⌘K)**
 
     - ⌘K (Ctrl+K on Windows) or a "Cari cepat" button in the sidebar opens a search dialog from any page.
     - Typing searches nama and NIK, the same way as the list search, through a small API route, waiting 200 ms after the last key. It shows at most 8 results, plus the pages (Beranda, Data Penduduk, Template Surat, Tambah penduduk).

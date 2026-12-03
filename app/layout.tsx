@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ActiveNav, LoginLink, Nav } from "@/components/nav";
+import { QuickSearch } from "@/components/quick-search";
 import { Toast } from "@/components/toast";
 import { button } from "@/components/ui";
 import { isAdmin } from "@/lib/auth";
@@ -66,6 +67,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <span aria-hidden="true" className="grid size-8 place-items-center rounded-md bg-accent text-[13px] font-bold text-white">SK</span>
             SIKEP
           </Link>
+          <QuickSearch />
           {/* usePathname needs Suspense under cacheComponents; the fallback is the same nav, nothing active */}
           <Suspense fallback={<Nav account={account} />}>
             <ActiveNav account={account} />

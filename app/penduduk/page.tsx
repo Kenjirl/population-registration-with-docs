@@ -8,6 +8,7 @@ import { AutoSubmitSelect } from '@/components/auto-submit-select'
 import { FilterBuilder } from '@/components/filter-builder'
 import { QuickViewDrawer, QuickViewLink } from '@/components/quick-view'
 import { isAdmin } from '@/lib/auth'
+import { searchFilter } from '@/lib/cari'
 import { supabase } from '@/lib/supabase'
 import { UUID } from '@/lib/surat'
 import { lahirPalingLambat, parseUmur, umur } from '@/lib/umur'
@@ -57,14 +58,11 @@ async function PendudukTable({ searchParams }: Props) {
     const dir = dirParam === 'desc' ? 'desc' : 'asc'
     const page = Math.max(1, Number.parseInt(pageParam ?? '', 10) || 1)
     const from = (page - 1) * perPage
-    // shortcut: drops punctuation (e.g. the ' in Ma'ruf) so it can't break the filter syntax; fine for a demo
-    const term = q.replace(/[^\p{L}\p{N} ]/gu, '').trim()
-    // NIKs are shown in groups ("320101 120590 0001"), so a pasted NIK may contain spaces
-    const nikTerm = term.replace(/ /g, '')
+    const search = searchFilter(q)
 
     let query = supabase.from('penduduk')
         .select('id, nik, nama, tanggal_lahir, jenis_kelamin, alamat, created_by, created_at', { count: 'exact' })
-    if (term) query = query.or(`nama.ilike.*${term}*,nik.ilike.*${nikTerm}*`)
+    if (search) query = query.or(search)
     if (filter.agama.length) query = anyOf(query, 'agama', filter.agama)
     if (filter.jk.length) query = anyOf(query, 'jenis_kelamin', filter.jk)
     if (umur === '-') query = query.is('tanggal_lahir', null)

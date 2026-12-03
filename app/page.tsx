@@ -3,6 +3,8 @@ import { Suspense, type ReactNode } from 'react'
 import { button, Card, Page } from '@/components/ui'
 import { connection } from 'next/server'
 import { supabase } from '@/lib/supabase'
+import { kelompokUmur, UMUR, type Umur } from '@/lib/umur'
+import { Tabs } from '@/components/tabs'
 
 function count(gender?: 'L' | 'P') {
     const q = supabase.from('penduduk').select('*', { count: 'exact', head: true })
@@ -55,44 +57,42 @@ function StatsSkeleton() {
     )
 }
 
-type Bar = { label: string; value: number; empty?: boolean }
+type Bar = { label: string; value: number; href: string; empty?: boolean }
 
-function BarChart({ id, title, bars, total }: { id: string; title: string; bars: Bar[]; total: number }) {
+function BarChart({ bars, total }: { bars: Bar[]; total: number }) {
     const max = Math.max(1, ...bars.map((b) => b.value))
     const top = bars.filter((b) => !b.empty).reduce<Bar | undefined>((a, b) => (!a || b.value > a.value ? b : a), undefined)
     return (
-        <Card className="p-5">
-            <h3 id={id} className="font-semibold">{title}</h3>
-            <p className="mt-1 text-sm text-slate-600">
-                {top ? `Terbanyak: ${top.label}, ${top.value} dari ${total} orang.` : 'Belum ada data.'}
+        <>
+            <p className="text-sm text-slate-600">
+                {top ? `Terbanyak: ${top.label}, ${top.value} dari ${total} orang.` : 'Belum ada data.'} Pilih label untuk melihat datanya.
             </p>
-            <dl aria-labelledby={id} className="mt-4 grid grid-cols-[7rem_1fr] items-center gap-x-3 gap-y-2 text-sm">
+            <dl className="mt-4 grid grid-cols-[8rem_1fr] items-center gap-x-3 gap-y-1 text-sm">
                 {bars.map((b) => (
                     <div key={b.label} className="contents">
-                        <dt className={`truncate ${b.empty ? 'text-slate-600' : ''}`}>{b.label}</dt>
+                        <dt className="min-w-0">
+                            <Link href={b.href} className={`block truncate py-2 underline underline-offset-4 hover:text-accent ${b.empty ? 'text-slate-600' : ''}`}>
+                                {b.label}
+                            </Link>
+                        </dt>
                         <dd className="flex items-center gap-3">
                             <span aria-hidden="true" className="h-4 flex-1">
                                 <span className={`block h-full rounded-sm ${b.empty ? 'bg-slate-400' : 'bg-accent'}`} style={{ width: `${(b.value / max) * 100}%` }} />
                             </span>
-                            <span className="w-8 text-right tabular-nums">{b.value}</span>
+                            <span className="w-20 text-right tabular-nums">{b.value} ({total ? Math.round((b.value / total) * 100) : 0}%)</span>
                         </dd>
                     </div>
                 ))}
             </dl>
-        </Card>
+        </>
     )
 }
 
 const BELUM = 'Belum diisi'
 
-// Full years between two YYYY-MM-DD dates
-function umur(lahir: string, hariIni: string) {
-    return +hariIni.slice(0, 4) - +lahir.slice(0, 4) - (hariIni.slice(5) < lahir.slice(5) ? 1 : 0)
-}
-
 async function Charts() {
     // shortcut: counts in JS over at most 1000 rows (Supabase default limit); move to a SQL view if the data grows
-    const { data, error } = await supabase.from('penduduk').select('agama, tanggal_lahir')
+    const { data, error } = await supabase.from('penduduk').select('agama, tanggal_lahir, jenis_kelamin')
     if (error) {
         return (
             <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-red-800">
@@ -104,45 +104,51 @@ async function Charts() {
     const hariIni = new Date().toISOString().slice(0, 10)
 
     const agama = new Map<string, number>()
-    const umurGrup = { '0–17 tahun': 0, '18–59 tahun': 0, '60+ tahun': 0, [BELUM]: 0 }
+    const umurGrup: Record<Umur | '-', number> = { '0-17': 0, '18-59': 0, '60+': 0, '-': 0 }
+    const jk = { L: 0, P: 0, '-': 0 }
     for (const r of data) {
         const a = r.agama?.trim() || BELUM
         agama.set(a, (agama.get(a) ?? 0) + 1)
-        if (!r.tanggal_lahir) umurGrup[BELUM]++
-        else {
-            const u = umur(r.tanggal_lahir, hariIni)
-            umurGrup[u < 18 ? '0–17 tahun' : u < 60 ? '18–59 tahun' : '60+ tahun']++
-        }
+        umurGrup[r.tanggal_lahir ? kelompokUmur(r.tanggal_lahir, hariIni) : '-']++
+        jk[(r.jenis_kelamin as 'L' | 'P' | null) ?? '-']++
     }
 
-    const agamaBars = [...agama]
-        .map(([label, value]) => ({ label, value, empty: label === BELUM }))
+    // "-" in a filter means "not filled in"; drop that bar when nobody is missing the value
+    const bars = (param: string, counts: [string, number][], label: (key: string) => string) => counts
+        .filter(([key, value]) => key !== '-' || value > 0)
+        .map(([key, value]) => ({ label: label(key), value, empty: key === '-', href: `/penduduk?${new URLSearchParams({ [param]: key })}` }))
+
+    const agamaBars = bars('agama', [...agama].map(([a, n]) => [a === BELUM ? '-' : a, n]), (a) => (a === '-' ? BELUM : a))
         .sort((a, b) => Number(a.empty) - Number(b.empty) || b.value - a.value)
-    const umurBars = Object.entries(umurGrup)
-        .filter(([label, value]) => label !== BELUM || value > 0)
-        .map(([label, value]) => ({ label, value, empty: label === BELUM }))
+    const umurBars = bars('umur', Object.entries(umurGrup), (k) => (k === '-' ? BELUM : UMUR[k as Umur]))
+    const jkBars = bars('jk', Object.entries(jk), (k) => (k === 'L' ? 'Laki-laki' : k === 'P' ? 'Perempuan' : BELUM))
 
     return (
-        <div className="grid gap-4 md:grid-cols-2">
-            <BarChart id="grafik-agama" title="Menurut agama" bars={agamaBars} total={data.length} />
-            <BarChart id="grafik-umur" title="Menurut kelompok umur" bars={umurBars} total={data.length} />
-        </div>
+        <Card className="p-5">
+            <h3 className="font-semibold">Sebaran penduduk</h3>
+            <div className="mt-3">
+                <Tabs label="Sebaran penduduk" tabs={[
+                    { label: 'Agama', panel: <BarChart bars={agamaBars} total={data.length} /> },
+                    { label: 'Kelompok umur', panel: <BarChart bars={umurBars} total={data.length} /> },
+                    { label: 'Jenis kelamin', panel: <BarChart bars={jkBars} total={data.length} /> },
+                ]} />
+            </div>
+        </Card>
     )
 }
 
 function ChartsSkeleton() {
     return (
-        <div aria-busy="true" aria-label="Memuat grafik penduduk" className="grid gap-4 md:grid-cols-2">
-            {[0, 1].map((i) => (
-                <Card key={i} className="p-5">
-                    <div className="h-5 w-40 rounded bg-slate-200" />
-                    <div className="mt-2 h-4 w-56 rounded bg-slate-200" />
-                    {[100, 60, 35].map((w) => (
-                        <div key={w} className="mt-3 h-4 rounded bg-slate-200" style={{ width: `${w}%` }} />
-                    ))}
-                </Card>
-            ))}
-        </div>
+        <Card className="p-5">
+            <div aria-busy="true" aria-label="Memuat grafik penduduk">
+                <div className="h-5 w-40 rounded bg-slate-200" />
+                <div className="mt-4 h-8 w-72 rounded bg-slate-200" />
+                <div className="mt-4 h-4 w-56 rounded bg-slate-200" />
+                {[100, 60, 35].map((w) => (
+                    <div key={w} className="mt-3 h-4 rounded bg-slate-200" style={{ width: `${w}%` }} />
+                ))}
+            </div>
+        </Card>
     )
 }
 

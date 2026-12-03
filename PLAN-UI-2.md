@@ -144,7 +144,7 @@ Before any code: one mockup covering the sidebar, the login page, the list with 
 
     Done when: saving and deleting each show a toast, a screen reader announces it, the dialog opens and closes by keyboard, and focus goes back to the Hapus button after Batal.
 
-- [ ] **UI-17: Clickable charts and list filters**
+- [x] **UI-17: Clickable charts and list filters**
 
     - The two charts from UI-15 become one card with tabs: Agama, Kelompok umur, Jenis kelamin. The tabs follow the ARIA tabs pattern (arrow keys move between tabs). Each row shows the count and its share, e.g. "18 (67%)".
     - Each bar label is a link to the filtered list: `/penduduk?agama=Islam`, `?umur=18-59`, `?jk=L`. "Belum diisi" links to `?agama=-` (or `umur=-`, `jk=-`) for empty values.
@@ -153,7 +153,10 @@ Before any code: one mockup covering the sidebar, the login page, the list with 
         - `umur` only accepts `0-17`, `18-59`, `60+` or `-`, and turns them into a `tanggal_lahir` date range computed from today.
         - `jk` only accepts `L`, `P` or `-`.
         - Anything else is ignored, like `?sort=`.
-    - The active filter shows as a chip above the table, with × to remove it. Filters work together with search, sort and pages, and changing a filter goes back to page 1.
+    - The table toolbar follows the Countly filter shot (dribbble.com/shots/27158067): a **Filter** pill with a count opens a panel of wrapping pills "field ▾ | value ▾ | ×", plus a dashed **+ Tambah filter**. No shadows. The search box sits on the right with no "n data ditemukan" count.
+    - Picking a value opens a popover in the style of the tree filter shot (dribbble.com/shots/26190953): Agama and Jenis kelamin are a checklist with a count per option, so several can be chosen (`?agama=Islam&agama=Kristen`); Umur is a two-handle range slider from 0 to 100+ (`?umur=18-59`, `?umur=60+`). Changes apply with **Terapkan**; Escape or a click outside discards them.
+    - Filters work together with search, sort and pages, and changing a filter goes back to page 1.
+    - The footer has "Baris per halaman" (10, 20, 50, 100; `?per=`, default 20). Any other value falls back to 20.
 
     Done when: clicking each bar shows exactly as many rows as the bar says, and `?umur=abc` shows the full list.
 

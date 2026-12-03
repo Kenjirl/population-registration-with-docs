@@ -1,27 +1,59 @@
 import type { Metadata } from 'next'
+import Form from 'next/form'
 import Link from 'next/link'
+import { connection } from 'next/server'
 import { Suspense } from 'react'
-import { AdminPill, Badge, GuestPill, button, Card, formatNik, formatTanggal, input, Page, PageHeader } from '@/components/ui'
+import { AdminPill, Badge, GuestPill, button, Card, formatNik, formatTanggal, Page, PageHeader } from '@/components/ui'
+import { AutoSubmitSelect } from '@/components/auto-submit-select'
+import { FilterBuilder } from '@/components/filter-builder'
 import { isAdmin } from '@/lib/auth'
 import { supabase } from '@/lib/supabase'
+import { lahirPalingLambat, parseUmur } from '@/lib/umur'
 
 export const metadata: Metadata = { title: 'Data Penduduk' }
 
-type Props = { searchParams: Promise<{ q?: string; page?: string; sort?: string; dir?: string }> }
+// agama and jk may repeat (?agama=Islam&agama=Kristen): ticked checkboxes submit that way
+type Props = { searchParams: Promise<{ q?: string; page?: string; sort?: string; dir?: string; agama?: string | string[]; umur?: string; jk?: string | string[]; per?: string }> }
 
-const PER_PAGE = 20
+// Rows-per-page choices; anything else in ?per= falls back to 20
+const PER_PAGE = [10, 20, 50, 100]
 // URL name → column. Only these keys reach .order(); anything else falls back to nama
 const SORT = { nama: 'nama', nik: 'nik', lahir: 'tanggal_lahir', dibuat: 'created_at' } as const
 type Sort = keyof typeof SORT
 
 const GENDER = { L: 'Laki-laki', P: 'Perempuan' } as const
 
+// Filters from the toolbar or the landing-page chart; "-" means "not filled in". Values outside these lists are ignored.
+type Filter = { agama: string[]; jk: string[]; umur?: string }
+const BELUM = 'Belum diisi'
+
+const list = (v?: string | string[]) => [...new Set((Array.isArray(v) ? v : v ? [v] : []).map((s) => s.trim()).filter(Boolean))]
+
+// PostgREST list syntax: values in double quotes, with " and \ escaped, so a comma or bracket in a value can't break the filter
+const quote = (v: string) => `"${v.replace(/["\\]/g, (c) => `\\${c}`)}"`
+
+// column IN (values), where "-" also matches empty (null)
+function anyOf<Q extends { in: (c: string, v: string[]) => Q; is: (c: string, v: null) => Q; or: (f: string) => Q }>(query: Q, column: string, values: string[]) {
+    const filled = values.filter((v) => v !== '-')
+    if (!values.includes('-')) return query.in(column, filled)
+    if (!filled.length) return query.is(column, null)
+    return query.or(`${column}.is.null,${column}.in.(${filled.map(quote).join(',')})`)
+}
+
 async function PendudukTable({ searchParams }: Props) {
-    const { q = '', page: pageParam, sort: sortParam = '', dir: dirParam } = await searchParams
+    const { q = '', page: pageParam, sort: sortParam = '', dir: dirParam, per: perParam, ...rawFilter } = await searchParams
+    const perPage = PER_PAGE.find((n) => String(n) === perParam) ?? 20
+    const umur = parseUmur(rawFilter.umur)
+    const filter: Filter = {
+        agama: list(rawFilter.agama),
+        jk: list(rawFilter.jk).filter((v) => ['L', 'P', '-'].includes(v)),
+        umur: umur ? rawFilter.umur : undefined,
+    }
+    const filtered = Boolean(filter.agama.length || filter.jk.length || umur)
     const sort: Sort = Object.hasOwn(SORT, sortParam) ? sortParam as Sort : 'nama'
     const dir = dirParam === 'desc' ? 'desc' : 'asc'
     const page = Math.max(1, Number.parseInt(pageParam ?? '', 10) || 1)
-    const from = (page - 1) * PER_PAGE
+    const from = (page - 1) * perPage
     // shortcut: drops punctuation (e.g. the ' in Ma'ruf) so it can't break the filter syntax; fine for a demo
     const term = q.replace(/[^\p{L}\p{N} ]/gu, '').trim()
     // NIKs are shown in groups ("320101 120590 0001"), so a pasted NIK may contain spaces
@@ -30,25 +62,52 @@ async function PendudukTable({ searchParams }: Props) {
     let query = supabase.from('penduduk')
         .select('id, nik, nama, tanggal_lahir, jenis_kelamin, alamat, created_by, created_at', { count: 'exact' })
     if (term) query = query.or(`nama.ilike.*${term}*,nik.ilike.*${nikTerm}*`)
-    const [{ data, count, error }, admin, { data: templates }] = await Promise.all([
+    if (filter.agama.length) query = anyOf(query, 'agama', filter.agama)
+    if (filter.jk.length) query = anyOf(query, 'jenis_kelamin', filter.jk)
+    if (umur === '-') query = query.is('tanggal_lahir', null)
+    else if (umur) {
+        await connection() // today's date must be read per request, not at prerender
+        const hariIni = new Date().toISOString().slice(0, 10)
+        // age >= min: born on or before that cut-off. min 0 adds no bound, so future dates count as 0–17 like in the chart
+        if (umur.min > 0) query = query.lte('tanggal_lahir', lahirPalingLambat(hariIni, umur.min))
+        // age <= max: not old enough to be max + 1
+        if (umur.max !== undefined) query = query.gt('tanggal_lahir', lahirPalingLambat(hariIni, umur.max + 1))
+    }
+    const [{ data, count, error }, admin, { data: templates }, { data: optionRows }] = await Promise.all([
         // id as tie-breaker so rows with the same name never jump between pages
-        query.order(SORT[sort], { ascending: dir === 'asc', nullsFirst: false }).order('id').range(from, from + PER_PAGE - 1),
+        query.order(SORT[sort], { ascending: dir === 'asc', nullsFirst: false }).order('id').range(from, from + perPage - 1),
         isAdmin(),
         supabase.from('template_surat').select('id, nama').order('created_at'),
+        // shortcut: option counts in JS over at most 1000 rows, like the landing-page chart
+        supabase.from('penduduk').select('agama, jenis_kelamin'),
     ])
+    // Checklist options with how many residents have each; a value typed into the URL stays listed even with 0
+    const tally = (values: (string | null)[], selected: string[]) => {
+        const n = new Map(selected.map((v) => [v, 0]))
+        for (const v of values) n.set(v ?? '-', (n.get(v ?? '-') ?? 0) + 1)
+        return n
+    }
+    const agamaCount = tally((optionRows ?? []).map((r) => r.agama), filter.agama)
+    const jkCount = tally((optionRows ?? []).map((r) => r.jenis_kelamin), filter.jk)
+    const agamaOptions = [...agamaCount].filter(([v]) => v !== '-').sort(([a], [b]) => a.localeCompare(b, 'id'))
+        .map(([value, count]) => ({ value, label: value, count }))
 
     // PostgREST answers a page past the end with PGRST103 instead of an empty list
     const outOfRange = error?.code === 'PGRST103'
     const rows = data ?? []
-    const lastPage = Math.max(1, Math.ceil((count ?? 0) / PER_PAGE))
+    const lastPage = Math.max(1, Math.ceil((count ?? 0) / perPage))
     const defaultSort = sort === 'nama' && dir === 'asc'
 
-    // Paging and sorting links keep the search; defaults are left out to keep URLs short
+    // Paging and sorting links keep the search and filters; defaults are left out to keep URLs short
     const href = (change: { page?: number; sort?: Sort; dir?: string }) => {
         const next = { page: 1, sort, dir, ...change }
         const params = new URLSearchParams()
         if (q) params.set('q', q)
+        for (const v of filter.agama) params.append('agama', v)
+        for (const v of filter.jk) params.append('jk', v)
+        if (filter.umur) params.set('umur', filter.umur)
         if (next.sort !== 'nama' || next.dir !== 'asc') { params.set('sort', next.sort); params.set('dir', next.dir) }
+        if (perPage !== 20) params.set('per', String(perPage))
         if (next.page > 1) params.set('page', String(next.page))
         return params.size ? `/penduduk?${params}` : '/penduduk'
     }
@@ -73,15 +132,43 @@ async function PendudukTable({ searchParams }: Props) {
     return (
         <>
             <Card>
-                <form className="flex flex-wrap items-center gap-2 border-b border-slate-200 p-4">
-                    <input name="q" defaultValue={q} placeholder="Cari nama atau NIK" aria-label="Cari nama atau NIK"
-                        className={`${input} w-full sm:w-72`} />
+                {/* key: remount after every navigation so the fields show the URL, e.g. after Reset */}
+                <Form id="cari" action="/penduduk" scroll={false} key={JSON.stringify([q, filter, sort, dir, perPage])}
+                    className="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-slate-50/60 p-4 text-sm">
+                    {/* choosing a filter value submits this form, which has no page field, so it goes back to page 1 */}
+                    <FilterBuilder
+                        active={[
+                            ...(filter.agama.length ? [{ key: 'agama', values: filter.agama }] : []),
+                            ...(filter.umur ? [{ key: 'umur', values: [filter.umur] }] : []),
+                            ...(filter.jk.length ? [{ key: 'jk', values: filter.jk }] : []),
+                        ]}
+                        fields={[
+                            { key: 'agama', label: 'Agama', options: [...agamaOptions, { value: '-', label: BELUM, count: agamaCount.get('-') ?? 0 }] },
+                            { key: 'umur', label: 'Umur' },
+                            { key: 'jk', label: 'Jenis kelamin', options: [...Object.entries(GENDER), ['-', BELUM]].map(([value, label]) => ({ value, label, count: jkCount.get(value) ?? 0 })) },
+                        ]} />
+                    {(q || filtered) && (
+                        <Link href={perPage === 20 ? '/penduduk' : `/penduduk?per=${perPage}`}
+                            className="inline-flex min-h-9 items-center rounded-full px-2.5 font-medium text-slate-600 underline-offset-4 hover:text-slate-900 hover:underline">
+                            Reset
+                        </Link>
+                    )}
                     {/* a new search keeps the sort but starts at page 1 (no page field here) */}
                     {!defaultSort && <><input type="hidden" name="sort" value={sort} /><input type="hidden" name="dir" value={dir} /></>}
-                    <button className={button()}>Cari</button>
-                    {q && <Link href="/penduduk" className={button()}>Reset</Link>}
-                    {count !== null && <span className="text-sm text-slate-600 sm:ml-auto">{count} data ditemukan</span>}
-                </form>
+                    {/* the rows-per-page select in the footer belongs to this form; without a footer, keep the choice here */}
+                    {rows.length === 0 && perPage !== 20 && <input type="hidden" name="per" value={perPage} />}
+                    <div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
+                        <span className="relative min-w-0 flex-1 sm:w-72 sm:flex-none">
+                            <svg aria-hidden="true" viewBox="0 0 16 16" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500">
+                                <circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                                <path d="M10.5 10.5L14 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                            </svg>
+                            <input name="q" type="search" defaultValue={q} placeholder="Cari nama atau NIK" aria-label="Cari nama atau NIK"
+                                className="block min-h-9 w-full rounded-full border border-slate-200 bg-white pl-9 pr-4 focus-visible:border-accent focus-visible:outline-offset-0" />
+                        </span>
+                        <button className="inline-flex min-h-9 items-center rounded-full border border-slate-200 bg-white px-3.5 font-medium hover:bg-slate-50">Cari</button>
+                    </div>
+                </Form>
 
                 {error && !outOfRange ? (
                     <div role="alert" className="p-6">
@@ -95,10 +182,10 @@ async function PendudukTable({ searchParams }: Props) {
                                 <p className="font-medium">Halaman {page} tidak ada.</p>
                                 <Link href={href({ page: 1 })} className={`${button()} mt-4`}>Ke halaman pertama</Link>
                             </>
-                        ) : q ? (
+                        ) : q || filtered ? (
                             <>
-                                <p className="font-medium">Tidak ada hasil untuk “{q}”.</p>
-                                <p className="mt-1 text-sm text-slate-600">Periksa ejaan nama, atau cari dengan sebagian NIK.</p>
+                                <p className="font-medium">{q ? `Tidak ada hasil untuk “${q}”.` : 'Tidak ada data dengan filter ini.'}</p>
+                                <p className="mt-1 text-sm text-slate-600">{q ? 'Periksa ejaan nama, atau cari dengan sebagian NIK.' : 'Ubah filter di atas, atau tekan Reset untuk melihat semua data.'}</p>
                                 <Link href="/penduduk" className={`${button()} mt-4`}>Tampilkan semua data</Link>
                             </>
                         ) : (
@@ -118,7 +205,7 @@ async function PendudukTable({ searchParams }: Props) {
                                     {sortHeader('nama', 'Nama')}
                                     <th className="px-4 py-2.5 font-semibold">Pembuat</th>
                                     {sortHeader('lahir', 'Tanggal lahir')}
-                                    <th className="px-4 py-2.5 font-semibold">Jenis kelamin</th>
+                                    <th className="whitespace-nowrap px-4 py-2.5 font-semibold">Jenis kelamin</th>
                                     <th className="min-w-72 px-4 py-2.5 font-semibold">Alamat</th>
                                     {sortHeader('dibuat', 'Dibuat')}
                                     <th className="sticky right-0 bg-slate-50 px-4 py-2.5"><span className="sr-only">Aksi</span></th>
@@ -137,7 +224,7 @@ async function PendudukTable({ searchParams }: Props) {
                                         </td>
                                         <td className="px-4 py-3">{p.created_by === 'admin' ? <AdminPill /> : <GuestPill />}</td>
                                         <td className="whitespace-nowrap px-4 py-3 tabular-nums">{p.tanggal_lahir ? formatTanggal(p.tanggal_lahir) : '-'}</td>
-                                        <td className="px-4 py-3">
+                                        <td className="whitespace-nowrap px-4 py-3">
                                             {p.jenis_kelamin ? <Badge>{GENDER[p.jenis_kelamin as 'L' | 'P']}</Badge> : <span className="text-slate-600">-</span>}
                                         </td>
                                         <td className="px-4 py-3 text-slate-700">{p.alamat ?? '-'}</td>
@@ -153,6 +240,12 @@ async function PendudukTable({ searchParams }: Props) {
                     </div>
                     <div className="flex flex-wrap items-center gap-3 border-t border-slate-200 px-4 py-3 text-sm text-slate-600">
                         <span>Menampilkan {from + 1}–{from + rows.length} dari {count}</span>
+                        <label className="flex items-center gap-2 whitespace-nowrap">
+                            Baris per halaman
+                            <AutoSubmitSelect form="cari" name="per" defaultValue={perPage} className="min-h-8 rounded-md border border-slate-300 bg-white py-0.5 pl-2 pr-1 tabular-nums hover:border-slate-400">
+                                {PER_PAGE.map((n) => <option key={n} value={n}>{n}</option>)}
+                            </AutoSubmitSelect>
+                        </label>
                         {lastPage > 1 && (
                             <nav aria-label="Halaman" className="flex items-center gap-2 sm:ml-auto">
                                 {pageLink(page - 1, 'Sebelumnya')}

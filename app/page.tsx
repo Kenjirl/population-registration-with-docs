@@ -1,9 +1,8 @@
 import Link from 'next/link'
 import { Suspense, type ReactNode } from 'react'
 import { button, Card, Page } from '@/components/ui'
-import { connection } from 'next/server'
 import { supabase } from '@/lib/supabase'
-import { kelompokUmur, UMUR, type Umur } from '@/lib/umur'
+import { UMUR, type Umur } from '@/lib/umur'
 import { Tabs } from '@/components/tabs'
 
 function count(gender?: 'L' | 'P') {
@@ -91,8 +90,8 @@ function BarChart({ bars, total }: { bars: Bar[]; total: number }) {
 const BELUM = 'Belum diisi'
 
 async function Charts() {
-    // shortcut: counts in JS over at most 1000 rows (Supabase default limit); move to a SQL view if the data grows
-    const { data, error } = await supabase.from('penduduk').select('agama, tanggal_lahir, jenis_kelamin')
+    // one row per (agama, jenis_kelamin, umur) with its count, grouped in the database: supabase/performance.sql
+    const { data, error } = await supabase.rpc('sebaran_penduduk')
     if (error) {
         return (
             <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-red-800">
@@ -100,17 +99,17 @@ async function Charts() {
             </p>
         )
     }
-    await connection()
-    const hariIni = new Date().toISOString().slice(0, 10)
 
     const agama = new Map<string, number>()
     const umurGrup: Record<Umur | '-', number> = { '0-17': 0, '18-59': 0, '60+': 0, '-': 0 }
     const jk = { L: 0, P: 0, '-': 0 }
-    for (const r of data) {
+    let total = 0
+    for (const r of data as { agama: string | null; jenis_kelamin: 'L' | 'P' | null; umur: Umur | '-'; jumlah: number }[]) {
+        total += r.jumlah
         const a = r.agama?.trim() || BELUM
-        agama.set(a, (agama.get(a) ?? 0) + 1)
-        umurGrup[r.tanggal_lahir ? kelompokUmur(r.tanggal_lahir, hariIni) : '-']++
-        jk[(r.jenis_kelamin as 'L' | 'P' | null) ?? '-']++
+        agama.set(a, (agama.get(a) ?? 0) + r.jumlah)
+        umurGrup[r.umur] += r.jumlah
+        jk[r.jenis_kelamin ?? '-'] += r.jumlah
     }
 
     // "-" in a filter means "not filled in"; drop that bar when nobody is missing the value
@@ -128,9 +127,9 @@ async function Charts() {
             <h3 className="font-semibold">Sebaran penduduk</h3>
             <div className="mt-3">
                 <Tabs label="Sebaran penduduk" tabs={[
-                    { label: 'Agama', panel: <BarChart bars={agamaBars} total={data.length} /> },
-                    { label: 'Kelompok umur', panel: <BarChart bars={umurBars} total={data.length} /> },
-                    { label: 'Jenis kelamin', panel: <BarChart bars={jkBars} total={data.length} /> },
+                    { label: 'Agama', panel: <BarChart bars={agamaBars} total={total} /> },
+                    { label: 'Kelompok umur', panel: <BarChart bars={umurBars} total={total} /> },
+                    { label: 'Jenis kelamin', panel: <BarChart bars={jkBars} total={total} /> },
                 ]} />
             </div>
         </Card>

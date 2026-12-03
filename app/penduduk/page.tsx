@@ -89,21 +89,21 @@ async function PendudukTable({ searchParams }: Props) {
         query.order(SORT[sort], { ascending: dir === 'asc', nullsFirst: false }).order('id').range(from, from + perPage - 1),
         isAdmin(),
         supabase.from('template_surat').select('id, nama').order('created_at'),
-        // shortcut: option counts in JS over at most 1000 rows, like the landing-page chart
-        supabase.from('penduduk').select('agama, jenis_kelamin'),
+        // counts per value, grouped in the database (supabase/performance.sql)
+        supabase.rpc('sebaran_penduduk'),
         // ?lihat= comes from the URL: anything that isn't a UUID never reaches the query, and no match shows no drawer
         typeof lihat === 'string' && UUID.test(lihat)
             ? supabase.from('penduduk').select('*').eq('id', lihat).maybeSingle<Penduduk & { created_at: string }>()
             : { data: null },
     ])
     // Checklist options with how many residents have each; a value typed into the URL stays listed even with 0
-    const tally = (values: (string | null)[], selected: string[]) => {
+    const tally = (column: 'agama' | 'jenis_kelamin', selected: string[]) => {
         const n = new Map(selected.map((v) => [v, 0]))
-        for (const v of values) n.set(v ?? '-', (n.get(v ?? '-') ?? 0) + 1)
+        for (const r of (optionRows ?? []) as { agama: string | null; jenis_kelamin: string | null; jumlah: number }[]) n.set(r[column] ?? '-', (n.get(r[column] ?? '-') ?? 0) + r.jumlah)
         return n
     }
-    const agamaCount = tally((optionRows ?? []).map((r) => r.agama), filter.agama)
-    const jkCount = tally((optionRows ?? []).map((r) => r.jenis_kelamin), filter.jk)
+    const agamaCount = tally('agama', filter.agama)
+    const jkCount = tally('jenis_kelamin', filter.jk)
     const agamaOptions = [...agamaCount].filter(([v]) => v !== '-').sort(([a], [b]) => a.localeCompare(b, 'id'))
         .map(([value, count]) => ({ value, label: value, count }))
 

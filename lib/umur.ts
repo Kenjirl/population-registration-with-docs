@@ -1,15 +1,10 @@
-// Age groups shared by the landing-page chart and the /penduduk?umur= filter, so a bar's count matches its list
+// Age groups shared by the landing-page chart (grouped in SQL: supabase/performance.sql) and the /penduduk?umur= filter, so a bar's count matches its list
 export const UMUR = { '0-17': '0–17 tahun', '18-59': '18–59 tahun', '60+': '60+ tahun' } as const
 export type Umur = keyof typeof UMUR
 
 // Full years between two YYYY-MM-DD dates
 export function umur(lahir: string, hariIni: string) {
     return +hariIni.slice(0, 4) - +lahir.slice(0, 4) - (hariIni.slice(5) < lahir.slice(5) ? 1 : 0)
-}
-
-export function kelompokUmur(lahir: string, hariIni: string): Umur {
-    const u = umur(lahir, hariIni)
-    return u < 18 ? '0-17' : u < 60 ? '18-59' : '60+'
 }
 
 // Latest birth date of someone who is at least `tahun` years old on hariIni

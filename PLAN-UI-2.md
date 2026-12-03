@@ -201,7 +201,7 @@ Before any code: one mockup covering the sidebar, the login page, the list with 
 | Guests can still write | Anyone with the URL can add data and upload templates, including junk | That's the design you chose; admin data and templates are protected. Keep using fake data. |
 | No login rate limit | Someone can keep guessing the password | Use a long random password. Add a rate limit before real use. |
 | `SESSION_SECRET` leaks | Anyone can make an admin cookie | Keep it out of git and out of `NEXT_PUBLIC_`. To log everyone out, change the secret. |
-| Charts count in JavaScript | Fine for hundreds of rows, slow for many thousands | Move the counts to a SQL view if the data grows |
+| Charts count in SQL (`sebaran_penduduk()`) | Its age groups must stay in step with `lib/umur.ts` | Change both together |
 | Dark mode touches every page | It's the biggest diff in the plan | It goes last, so a problem there blocks nothing else |
 
 ## Not in this plan

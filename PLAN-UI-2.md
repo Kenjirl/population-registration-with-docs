@@ -23,6 +23,7 @@ The admin's username and password live only in `.env.local` locally and in Verce
 | Where it is enforced | In the server actions and API routes, every time | The app uses the secret key, which skips Supabase RLS, so the server code is the only guard. Hiding a button is not protection. |
 | Edits keep the owner | When the admin edits a guest row, `created_by` stays `'guest'` | It records who created the row, not who changed it last |
 | Pill | `by admin`: red, rounded-full (`border-red-200 bg-red-50 text-red-700`) | Guest rows get no pill |
+| Interactive pieces (UI-16 to UI-20) | Plain React and the native `<dialog>` element. No BoardUI `init`, no new packages. Ideas taken from BoardUI, code written in the app's own style. | `<dialog>` handles focus and Escape for free, and `boardui init` would replace the fonts, colours and global styles |
 | Session reads | `isAdmin()` reads `cookies()`, so UI that uses it sits inside `<Suspense>` | Required with `cacheComponents: true` (see `node_modules/next/dist/docs/01-app/02-guides/authentication-with-cache-components.md`) |
 
 ## Database changes
@@ -135,13 +136,59 @@ Before any code: one mockup covering the sidebar, the login page, the list with 
 
     Done when: the charts match the data, and adding a resident updates them.
 
-- [ ] **UI-16: Dark mode**
+- [ ] **UI-16: Toast and delete confirmation**
+
+    - Toast: after saving or deleting, a short message slides in at the bottom right and goes away after 5 seconds. It replaces the `?pesan=` banner above the table. It sits in an `aria-live="polite"` region, so screen readers announce it, and it has a close button.
+    - Delete confirmation: Hapus opens a native `<dialog>`: "Hapus <nama>? Data tidak bisa dikembalikan.", with Batal (focused first) and a red Hapus. Escape and Batal close it. The same dialog is used for deleting templates.
+    - The server-side owner check from UI-12 stays; the dialog is only a second chance, not protection.
+
+    Done when: saving and deleting each show a toast, a screen reader announces it, the dialog opens and closes by keyboard, and focus goes back to the Hapus button after Batal.
+
+- [ ] **UI-17: Clickable charts and list filters**
+
+    - The two charts from UI-15 become one card with tabs: Agama, Kelompok umur, Jenis kelamin. The tabs follow the ARIA tabs pattern (arrow keys move between tabs). Each row shows the count and its share, e.g. "18 (67%)".
+    - Each bar label is a link to the filtered list: `/penduduk?agama=Islam`, `?umur=18-59`, `?jk=L`. "Belum diisi" links to `?agama=-` (or `umur=-`, `jk=-`) for empty values.
+    - `/penduduk` reads those filters:
+        - `agama` matches the trimmed value exactly.
+        - `umur` only accepts `0-17`, `18-59`, `60+` or `-`, and turns them into a `tanggal_lahir` date range computed from today.
+        - `jk` only accepts `L`, `P` or `-`.
+        - Anything else is ignored, like `?sort=`.
+    - The active filter shows as a chip above the table, with × to remove it. Filters work together with search, sort and pages, and changing a filter goes back to page 1.
+
+    Done when: clicking each bar shows exactly as many rows as the bar says, and `?umur=abc` shows the full list.
+
+- [ ] **UI-18: Quick view drawer**
+
+    - Clicking a resident's name in the list opens a panel from the right (native `<dialog>`, full width on a phone) with all of the resident's data, the `by admin` pill, Cetak with the template picker, and Ubah (hidden for guests on admin rows, as in UI-12).
+    - The open resident is in the URL (`?lihat=<id>`), so Back closes the panel and the link can be shared. The id is checked as a UUID before the query.
+    - Without JavaScript, the name still links to the edit page.
+
+    Done when: the panel opens and closes by mouse, keyboard and Back, focus returns to the name, and the data matches the edit page.
+
+- [ ] **UI-19: Quick search (⌘K)**
+
+    - ⌘K (Ctrl+K on Windows) or a "Cari cepat" button in the sidebar opens a search dialog from any page.
+    - Typing searches nama and NIK, the same way as the list search, through a small API route, waiting 200 ms after the last key. It shows at most 8 results, plus the pages (Beranda, Data Penduduk, Template Surat, Tambah penduduk).
+    - Arrow keys move through the results, Enter opens one, and Escape closes the dialog. It follows the ARIA combobox pattern, so screen readers hear the number of results.
+
+    Done when: you can find and open a resident by NIK using only the keyboard, from every page.
+
+- [ ] **UI-20: Drag-and-drop template upload**
+
+    - The file input on `/template` becomes a drop zone: drop a `.docx` or click to choose, with the file name and size shown before uploading.
+    - The `.docx` type and the 2 MB limit are checked in the browser first for a quick message. The server checks from UI-13 stay, and server errors (such as a broken `{nama` tag) show inside the drop zone.
+    - A progress bar shows while uploading, and a toast from UI-16 confirms when it's done.
+    - The drop zone is still a real `<input type="file">` underneath, so the keyboard and screen readers work.
+
+    Done when: dragging, clicking and pressing Enter all upload, a 3 MB file is rejected before it's sent, and a broken template shows its error in the drop zone.
+
+- [ ] **UI-21: Dark mode**
 
     Follow the system setting (`prefers-color-scheme`); there's no toggle. Add `dark:` colours to the shared pieces in `components/ui.tsx`, the sidebar, and each page. The letter preview stays white paper, and printing is always light.
 
     Done when: every page reads well in dark mode, contrast checks pass, and printing still looks like before.
 
-- [ ] **UI-17: Final check and deploy**
+- [ ] **UI-22: Final check and deploy**
 
     Click through every page at 375 px and on desktop, in light and dark mode, and as both guest and admin. Tab through every page with the keyboard. Add `ADMIN_USERNAME`, `ADMIN_PASSWORD` and `SESSION_SECRET` in Vercel. Run `npm run build`, then push.
 

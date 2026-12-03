@@ -182,9 +182,9 @@ Before any code: one mockup covering the sidebar, the login page, the list with 
 
     Done when: dragging, clicking and pressing Enter all upload, a 3 MB file is rejected before it's sent, and a broken template shows its error in the drop zone.
 
-- [ ] **UI-21: Dark mode**
+- [x] **UI-21: Dark mode**
 
-    Follow the system setting (`prefers-color-scheme`); there's no toggle. Add `dark:` colours to the shared pieces in `components/ui.tsx`, the sidebar, and each page. The letter preview stays white paper, and printing is always light.
+    Follow the system setting (`prefers-color-scheme`); there's no toggle. Done as one block in `app/globals.css` that flips each colour scale (slate-50 ↔ slate-950 and so on) on screen only, instead of `dark:` classes on every page. Popup backdrops use `bg-black` so they stay dark. The letter preview stays white paper, and printing is always light.
 
     Done when: every page reads well in dark mode, contrast checks pass, and printing still looks like before.
 

@@ -129,7 +129,7 @@ export function DeleteButton({ action, nama, label = 'Hapus data', className = '
             </button>
             {/* m-auto: Tailwind's reset removes the margin that centres a modal dialog */}
             <dialog ref={dialog} aria-labelledby={titleId}
-                className="m-auto w-[calc(100%-2rem)] max-w-md rounded-lg border border-slate-200 bg-white p-6 text-slate-900 shadow-xl backdrop:bg-slate-900/50">
+                className="m-auto w-[calc(100%-2rem)] max-w-md rounded-lg border border-slate-200 bg-white p-6 text-slate-900 shadow-xl backdrop:bg-black/50">
                 <h2 id={titleId} className="text-lg font-semibold">Hapus {nama}?</h2>
                 <p className="mt-2 text-slate-700">Data yang dihapus tidak bisa dikembalikan.</p>
                 {error && <p role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-900">{error}</p>}

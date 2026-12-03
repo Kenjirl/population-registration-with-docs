@@ -122,7 +122,7 @@ export function QuickSearch() {
             <dialog ref={dialog} aria-label="Cari cepat"
                 // a click on the backdrop lands on the dialog itself, not on its content
                 onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close() }}
-                className="mx-auto mt-[10vh] w-[calc(100%-2rem)] max-w-lg overflow-hidden rounded-lg border border-slate-200 bg-white p-0 text-slate-900 backdrop:bg-slate-900/40">
+                className="mx-auto mt-[10vh] w-[calc(100%-2rem)] max-w-lg overflow-hidden rounded-lg border border-slate-200 bg-white p-0 text-slate-900 backdrop:bg-black/40">
                 <div className="flex items-center gap-2 border-b border-slate-200 px-4">
                     <input type="text" role="combobox" autoFocus value={q}
                         onChange={(e) => { setQ(e.target.value); setActive(0) }}

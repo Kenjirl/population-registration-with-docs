@@ -50,7 +50,7 @@ export function QuickViewDrawer({ id, labelledBy, children }: { id: string; labe
         <dialog ref={ref} aria-labelledby={labelledBy} onClose={leave}
             // a click on the backdrop lands on the dialog itself, not on its content
             onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close() }}
-            className="m-0 ml-auto h-dvh max-h-none w-full max-w-none bg-white p-0 text-slate-900 backdrop:bg-slate-900/40 sm:max-w-md sm:border-l sm:border-slate-200">
+            className="m-0 ml-auto h-dvh max-h-none w-full max-w-none bg-white p-0 text-slate-900 backdrop:bg-black/40 sm:max-w-md sm:border-l sm:border-slate-200">
             {children}
         </dialog>
     )

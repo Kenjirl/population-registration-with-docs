@@ -70,7 +70,7 @@ export function PrintDocument() {
             <div className="[&_:is(table,td,th)]:bg-transparent! overflow-x-auto border-t border-slate-300 bg-slate-200 px-4 py-8 print:overflow-visible print:border-0 print:bg-transparent print:p-0">
                 {!ready && !error && <p role="status" className="py-24 text-center text-slate-700">Menyiapkan surat...</p>}
                 <div ref={container}
-                    className="mx-auto flex w-fit flex-col gap-8 print:block [&>section.docx]:bg-white [&>section.docx]:shadow-[0_1px_3px_rgb(15_23_42/0.12),0_8px_24px_rgb(15_23_42/0.12)] print:[&>section.docx]:shadow-none" />
+                    className="mx-auto flex w-fit flex-col gap-8 print:block [&>section.docx]:bg-[#fff] [&>section.docx]:text-black [&>section.docx]:shadow-[0_1px_3px_rgb(15_23_42/0.12),0_8px_24px_rgb(15_23_42/0.12)] print:[&>section.docx]:shadow-none" />
             </div>
         </>
     )

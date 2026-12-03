@@ -14,6 +14,7 @@ export type Penduduk = {
     alamat: string | null
     agama: string | null
     pekerjaan: string | null
+    created_by: 'admin' | 'guest'
 }
 
 export type FormState = {

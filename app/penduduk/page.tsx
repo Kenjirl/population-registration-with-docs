@@ -25,7 +25,11 @@ async function PendudukTable({ searchParams }: Props) {
 
     let query = supabase.from('penduduk').select('id, nik, nama, jenis_kelamin, alamat, created_by').order('nama')
     if (term) query = query.or(`nama.ilike.*${term}*,nik.ilike.*${nikTerm}*`)
-    const [{ data, error }, admin] = await Promise.all([query, isAdmin()])
+    const [{ data, error }, admin, { data: templates }] = await Promise.all([
+        query,
+        isAdmin(),
+        supabase.from('template_surat').select('id, nama').order('created_at'),
+    ])
 
     return (
         <>
@@ -94,7 +98,7 @@ async function PendudukTable({ searchParams }: Props) {
                                         <td className="px-4 py-3 text-slate-700">{p.alamat ?? '-'}</td>
                                         {/* sticky: on narrow screens the table scrolls, but the Cetak button (and its menu) stays in view */}
                                         <td className="sticky right-0 whitespace-nowrap bg-inherit px-4 py-1.5 text-right">
-                                            <CetakMenu id={p.id} nama={p.nama} />
+                                            <CetakMenu id={p.id} nama={p.nama} templates={templates ?? []} />
                                         </td>
                                     </tr>
                                 ))}
@@ -109,7 +113,7 @@ async function PendudukTable({ searchParams }: Props) {
 
 // Native popover: no JS, closes on Escape or a click outside. Anchored to its button below,
 // flipping above when there is no room. Browsers without anchor positioning show it centred instead.
-function CetakMenu({ id, nama }: { id: string; nama: string }) {
+function CetakMenu({ id, nama, templates }: { id: string; nama: string; templates: { id: string; nama: string }[] }) {
     const menuId = `cetak-${id}`
     return (
         <>
@@ -119,12 +123,25 @@ function CetakMenu({ id, nama }: { id: string; nama: string }) {
                 <span aria-hidden="true" className="ml-1.5 text-slate-500">▾</span>
             </button>
             <div id={menuId} popover="auto"
-                className="inset-auto m-0 my-1 w-64 rounded-lg border border-slate-200 bg-white p-1.5 text-left text-slate-900 shadow-lg [position-area:bottom_span-left] [position-try-fallbacks:flip-block]">
+                className="inset-auto m-0 my-1 w-72 rounded-lg border border-slate-200 bg-white p-1.5 text-left text-slate-900 shadow-lg [position-area:bottom_span-left] [position-try-fallbacks:flip-block]">
                 <p className="px-2.5 pb-1 pt-1.5 text-[13px] text-slate-600">Pilih dokumen</p>
-                <a href={`/penduduk/${id}/cetak`} target="_blank"
-                    className="flex min-h-11 items-center rounded-md px-2.5 font-medium hover:bg-slate-100 focus-visible:bg-slate-100">
-                    Surat Keterangan Domisili
-                </a>
+                {templates.length === 0 && (
+                    <Link href="/template" className="flex min-h-11 items-center rounded-md px-2.5 hover:bg-slate-100 focus-visible:bg-slate-100">
+                        Belum ada template. Unggah dulu.
+                    </Link>
+                )}
+                {templates.map((t) => (
+                    <div key={t.id} className="flex items-center gap-1">
+                        <a href={`/penduduk/${id}/cetak?template=${t.id}`} target="_blank"
+                            className="flex min-h-11 min-w-0 flex-1 items-center rounded-md px-2.5 font-medium hover:bg-slate-100 focus-visible:bg-slate-100">
+                            {t.nama}
+                        </a>
+                        <a href={`/api/penduduk/${id}/surat?template=${t.id}`}
+                            className="flex min-h-11 items-center rounded-md px-2.5 text-sm text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus-visible:bg-slate-100">
+                            Unduh<span className="sr-only"> {t.nama} (.docx)</span>
+                        </a>
+                    </div>
+                ))}
             </div>
         </>
     )

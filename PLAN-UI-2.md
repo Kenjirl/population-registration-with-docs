@@ -106,7 +106,7 @@ Before any code: one mockup covering the sidebar, the login page, the list with 
 
     Done when: as a guest you can edit and delete a guest row but not an admin row, even by posting to the action directly, and as admin you can do both.
 
-- [ ] **UI-13: Template master**
+- [x] **UI-13: Template master**
 
     - `/template` lists `template_surat` rows: name, date, `by admin` pill, Unduh, and Hapus (same rule as residents).
     - Uploading:

@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useActionState, useRef, type ReactNode } from 'react'
+import { useActionState, useId, useRef, type ReactNode } from 'react'
 import { ADMIN_ONLY, AdminPill, button, Card, input, PageHeader } from '@/components/ui'
 import type { FormState, Penduduk } from './actions'
 
@@ -113,18 +113,24 @@ export function PendudukForm({ action, penduduk, locked, header }: Props) {
 }
 
 // Native modal <dialog>: traps focus, closes on Escape, and returns focus to "Hapus data" when it closes
-export function DeleteButton({ action, nama }: { action: (prev: string) => Promise<string>; nama: string }) {
+export function DeleteButton({ action, nama, label = 'Hapus data', className = '' }: {
+    action: (prev: string) => Promise<string>
+    nama: string
+    label?: ReactNode
+    className?: string
+}) {
     const [error, formAction, pending] = useActionState(action, '')
     const dialog = useRef<HTMLDialogElement>(null)
+    const titleId = useId() // several delete buttons can share a page (template list)
     return (
         <>
-            <button type="button" onClick={() => dialog.current?.showModal()} className={button('danger')}>
-                Hapus data
+            <button type="button" onClick={() => dialog.current?.showModal()} className={`${button('danger')} ${className}`}>
+                {label}
             </button>
             {/* m-auto: Tailwind's reset removes the margin that centres a modal dialog */}
-            <dialog ref={dialog} aria-labelledby="hapus-judul"
+            <dialog ref={dialog} aria-labelledby={titleId}
                 className="m-auto w-[calc(100%-2rem)] max-w-md rounded-lg border border-slate-200 bg-white p-6 text-slate-900 shadow-xl backdrop:bg-slate-900/50">
-                <h2 id="hapus-judul" className="text-lg font-semibold">Hapus data {nama}?</h2>
+                <h2 id={titleId} className="text-lg font-semibold">Hapus {nama}?</h2>
                 <p className="mt-2 text-slate-700">Data yang dihapus tidak bisa dikembalikan.</p>
                 {error && <p role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-900">{error}</p>}
                 <form action={formAction} className="mt-6 flex flex-wrap justify-end gap-3">

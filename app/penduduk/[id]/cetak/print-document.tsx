@@ -2,12 +2,13 @@
 
 import { renderAsync } from 'docx-preview'
 import Link from 'next/link'
-import { useParams } from 'next/navigation'
+import { useParams, useSearchParams } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { button } from '@/components/ui'
 
 export function PrintDocument() {
     const { id } = useParams<{ id: string }>()
+    const template = useSearchParams().get('template')
     const container = useRef<HTMLDivElement>(null)
     const [error, setError] = useState('')
     const [ready, setReady] = useState(false)
@@ -18,7 +19,7 @@ export function PrintDocument() {
 
         async function load() {
             try {
-                const res = await fetch(`/api/penduduk/${id}/surat`)
+                const res = await fetch(`/api/penduduk/${id}/surat${template ? `?template=${encodeURIComponent(template)}` : ''}`)
                 if (!res.ok) throw new Error(await res.text())
                 const blob = await res.blob()
                 if (cancelled || !container.current) return
@@ -40,7 +41,7 @@ export function PrintDocument() {
         return () => {
             cancelled = true
         }
-    }, [id])
+    }, [id, template])
 
     return (
         <>
@@ -48,7 +49,7 @@ export function PrintDocument() {
             <style>{'@media print { @page { margin: 0 } }'}</style>
 
             <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 print:hidden">
-                <h1 className="text-lg font-semibold">Surat Keterangan Domisili</h1>
+                <h1 className="text-lg font-semibold">Cetak surat</h1>
                 <div className="flex flex-wrap gap-2">
                     <Link href="/penduduk" className={button()}>Kembali ke Data Penduduk</Link>
                     <button onClick={() => window.print()} disabled={!ready} className={button('primary')}>Cetak surat</button>

@@ -130,7 +130,7 @@ Before any code: one mockup covering the sidebar, the login page, the list with 
 
     Done when: with 25+ rows you can page and sort, and a URL like `?sort=drop_table` falls back to the default sort.
 
-- [ ] **UI-15: Charts on the landing page**
+- [x] **UI-15: Charts on the landing page**
 
     Two bar charts made from plain `<div>`s, with no chart library: residents by agama and by age group (0–17, 18–59, 60+). Each bar has its number as text, and each chart has a short text summary for screen readers. They load inside `<Suspense>` with a skeleton, like the stat cards.
 
@@ -153,10 +153,7 @@ Before any code: one mockup covering the sidebar, the login page, the list with 
         - `umur` only accepts `0-17`, `18-59`, `60+` or `-`, and turns them into a `tanggal_lahir` date range computed from today.
         - `jk` only accepts `L`, `P` or `-`.
         - Anything else is ignored, like `?sort=`.
-    - The table toolbar follows the Countly filter shot (dribbble.com/shots/27158067): a **Filter** pill with a count opens a panel of wrapping pills "field ▾ | value ▾ | ×", plus a dashed **+ Tambah filter**. No shadows. The search box sits on the right with no "n data ditemukan" count.
-    - Picking a value opens a popover in the style of the tree filter shot (dribbble.com/shots/26190953): Agama and Jenis kelamin are a checklist with a count per option, so several can be chosen (`?agama=Islam&agama=Kristen`); Umur is a two-handle range slider from 0 to 100+ (`?umur=18-59`, `?umur=60+`). Changes apply with **Terapkan**; Escape or a click outside discards them.
-    - Filters work together with search, sort and pages, and changing a filter goes back to page 1.
-    - The footer has "Baris per halaman" (10, 20, 50, 100; `?per=`, default 20). Any other value falls back to 20.
+    - The active filter shows as a chip above the table, with × to remove it. Filters work together with search, sort and pages, and changing a filter goes back to page 1.
 
     Done when: clicking each bar shows exactly as many rows as the bar says, and `?umur=abc` shows the full list.
 

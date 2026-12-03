@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ActiveNav, LoginLink, Nav } from "@/components/nav";
+import { Toast } from "@/components/toast";
 import { button } from "@/components/ui";
 import { isAdmin } from "@/lib/auth";
 import { logoutAction } from "./login/actions";
@@ -80,6 +81,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </p>
           </footer>
         </div>
+        {/* useSearchParams needs Suspense under cacheComponents */}
+        <Suspense>
+          <Toast />
+        </Suspense>
       </body>
     </html>
   );

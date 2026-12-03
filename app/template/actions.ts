@@ -44,7 +44,7 @@ export async function uploadTemplate(_prev: string, formData: FormData): Promise
 
     revalidatePath('/template')
     revalidatePath('/penduduk')
-    redirect('/template?pesan=diunggah')
+    redirect('/template?pesan=template-diunggah')
 }
 
 export async function deleteTemplate(id: string): Promise<string> {
@@ -59,5 +59,5 @@ export async function deleteTemplate(id: string): Promise<string> {
 
     revalidatePath('/template')
     revalidatePath('/penduduk')
-    redirect('/template?pesan=dihapus')
+    redirect('/template?pesan=template-dihapus')
 }

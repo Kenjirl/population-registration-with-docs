@@ -10,15 +10,7 @@ import { UploadForm } from './form'
 
 export const metadata: Metadata = { title: 'Template Surat' }
 
-type Props = { searchParams: Promise<{ pesan?: string }> }
-
-const PESAN: Record<string, string> = {
-    diunggah: 'Template berhasil diunggah.',
-    dihapus: 'Template berhasil dihapus.',
-}
-
-async function TemplateList({ searchParams }: Props) {
-    const { pesan } = await searchParams
+async function TemplateList() {
     const [{ data, error }, admin] = await Promise.all([
         supabase.from('template_surat').select('id, nama, created_by, created_at').order('created_at'),
         isAdmin(),
@@ -26,11 +18,6 @@ async function TemplateList({ searchParams }: Props) {
 
     return (
         <>
-            {pesan && PESAN[pesan] && (
-                <p role="status" className="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-900">
-                    {PESAN[pesan]}
-                </p>
-            )}
             <Card>
                 <h2 className="border-b border-slate-200 px-4 py-3 font-semibold">Daftar template</h2>
                 {error ? (
@@ -86,7 +73,7 @@ function ListSkeleton() {
     )
 }
 
-export default function TemplatePage({ searchParams }: Props) {
+export default function TemplatePage() {
     return (
         <Page>
             <PageHeader
@@ -96,7 +83,7 @@ export default function TemplatePage({ searchParams }: Props) {
             />
             <div className="grid items-start gap-4 lg:grid-cols-[1fr_22rem]">
                 <Suspense fallback={<ListSkeleton />}>
-                    <TemplateList searchParams={searchParams} />
+                    <TemplateList />
                 </Suspense>
                 <div className="space-y-4">
                     <UploadForm maxBytes={MAX_BYTES} />

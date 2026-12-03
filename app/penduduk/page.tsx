@@ -7,22 +7,17 @@ import { supabase } from '@/lib/supabase'
 
 export const metadata: Metadata = { title: 'Data Penduduk' }
 
-type Props = { searchParams: Promise<{ q?: string; pesan?: string; page?: string; sort?: string; dir?: string }> }
+type Props = { searchParams: Promise<{ q?: string; page?: string; sort?: string; dir?: string }> }
 
 const PER_PAGE = 20
 // URL name → column. Only these keys reach .order(); anything else falls back to nama
 const SORT = { nama: 'nama', nik: 'nik', lahir: 'tanggal_lahir', dibuat: 'created_at' } as const
 type Sort = keyof typeof SORT
 
-const PESAN: Record<string, string> = {
-    disimpan: 'Data penduduk berhasil disimpan.',
-    dihapus: 'Data penduduk berhasil dihapus.',
-}
-
 const GENDER = { L: 'Laki-laki', P: 'Perempuan' } as const
 
 async function PendudukTable({ searchParams }: Props) {
-    const { q = '', pesan, page: pageParam, sort: sortParam = '', dir: dirParam } = await searchParams
+    const { q = '', page: pageParam, sort: sortParam = '', dir: dirParam } = await searchParams
     const sort: Sort = Object.hasOwn(SORT, sortParam) ? sortParam as Sort : 'nama'
     const dir = dirParam === 'desc' ? 'desc' : 'asc'
     const page = Math.max(1, Number.parseInt(pageParam ?? '', 10) || 1)
@@ -77,11 +72,6 @@ async function PendudukTable({ searchParams }: Props) {
 
     return (
         <>
-            {pesan && PESAN[pesan] && (
-                <p role="status" className="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-900">
-                    {PESAN[pesan]}
-                </p>
-            )}
             <Card>
                 <form className="flex flex-wrap items-center gap-2 border-b border-slate-200 p-4">
                     <input name="q" defaultValue={q} placeholder="Cari nama atau NIK" aria-label="Cari nama atau NIK"

@@ -136,7 +136,7 @@ Before any code: one mockup covering the sidebar, the login page, the list with 
 
     Done when: the charts match the data, and adding a resident updates them.
 
-- [ ] **UI-16: Toast and delete confirmation**
+- [x] **UI-16: Toast and delete confirmation**
 
     - Toast: after saving or deleting, a short message slides in at the bottom right and goes away after 5 seconds. It replaces the `?pesan=` banner above the table. It sits in an `aria-live="polite"` region, so screen readers announce it, and it has a close button.
     - Delete confirmation: Hapus opens a native `<dialog>`: "Hapus <nama>? Data tidak bisa dikembalikan.", with Batal (focused first) and a red Hapus. Escape and Batal close it. The same dialog is used for deleting templates.

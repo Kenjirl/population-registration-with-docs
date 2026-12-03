@@ -99,7 +99,7 @@ Same rhythm as before: one phase at a time, you write the code, check it in the 
 
     Done when: `/penduduk/salah/edit` shows the styled 404, and printing still shows only the letter.
 
-- [ ] **UI-8: Final check and deploy**
+- [x] **UI-8: Final check and deploy**
 
     Click through every page at phone width (375 px) and desktop. Tab through every page with the keyboard. Check text contrast on the grey backgrounds. Run `npm run build`, then push.
 

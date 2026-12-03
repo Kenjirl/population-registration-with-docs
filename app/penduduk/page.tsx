@@ -72,13 +72,13 @@ async function PendudukTable({ searchParams }: Props) {
                                     <th className="px-4 py-2.5 font-semibold">Nama</th>
                                     <th className="px-4 py-2.5 font-semibold">Jenis kelamin</th>
                                     <th className="px-4 py-2.5 font-semibold">Alamat</th>
-                                    <th className="px-4 py-2.5"><span className="sr-only">Aksi</span></th>
+                                    <th className="sticky right-0 bg-slate-50 px-4 py-2.5"><span className="sr-only">Aksi</span></th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {data.map((p) => (
                                     // relative: the name link's ::after stretches over the whole row, so any click on it opens the edit page
-                                    <tr key={p.id} className="relative border-b border-slate-100 last:border-0 hover:bg-slate-50 has-[:popover-open]:bg-slate-50 has-[.row-link:focus-visible]:outline-2 has-[.row-link:focus-visible]:-outline-offset-2 has-[.row-link:focus-visible]:outline-accent">
+                                    <tr key={p.id} className="relative border-b bg-white border-slate-100 last:border-0 hover:bg-slate-50 has-[:popover-open]:bg-slate-50 has-[.row-link:focus-visible]:outline-2 has-[.row-link:focus-visible]:-outline-offset-2 has-[.row-link:focus-visible]:outline-accent">
                                         <td className="whitespace-nowrap px-4 py-3 font-mono text-[13.5px] tabular-nums">{formatNik(p.nik)}</td>
                                         <td className="px-4 py-3">
                                             <Link href={`/penduduk/${p.id}/edit`} className="row-link font-medium after:absolute after:inset-0 focus-visible:outline-none">
@@ -89,7 +89,8 @@ async function PendudukTable({ searchParams }: Props) {
                                             {p.jenis_kelamin ? <Badge>{GENDER[p.jenis_kelamin as 'L' | 'P']}</Badge> : <span className="text-slate-600">-</span>}
                                         </td>
                                         <td className="px-4 py-3 text-slate-700">{p.alamat ?? '-'}</td>
-                                        <td className="whitespace-nowrap px-4 py-1.5 text-right">
+                                        {/* sticky: on narrow screens the table scrolls, but the Cetak button (and its menu) stays in view */}
+                                        <td className="sticky right-0 whitespace-nowrap bg-inherit px-4 py-1.5 text-right">
                                             <CetakMenu id={p.id} nama={p.nama} />
                                         </td>
                                     </tr>

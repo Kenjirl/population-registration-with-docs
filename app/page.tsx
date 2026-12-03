@@ -62,7 +62,7 @@ export default function Home() {
                     Sistem Informasi Kependudukan Desa
                 </h1>
                 <p className="mt-3 text-lg leading-relaxed text-slate-700">
-                    Catat data penduduk, cari berdasarkan nama atau NIK, lalu unduh atau cetak surat keterangan langsung dari data yang tersimpan.
+                    Catat data penduduk, cari berdasarkan nama atau NIK, lalu cetak surat keterangan langsung dari data yang tersimpan.
                 </p>
                 <div className="mt-6 flex flex-wrap gap-3">
                     <Link href="/penduduk" className={button('primary')}>Lihat data penduduk</Link>

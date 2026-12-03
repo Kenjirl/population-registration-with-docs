@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
-import { AdminPill, button, Card, Page, PageHeader } from '@/components/ui'
+import { AdminPill, button, Card, formatTanggal, Page, PageHeader } from '@/components/ui'
 import { isAdmin } from '@/lib/auth'
 import { supabase } from '@/lib/supabase'
 import { MAX_BYTES, TAGS } from '@/lib/surat'
@@ -16,9 +16,6 @@ const PESAN: Record<string, string> = {
     diunggah: 'Template berhasil diunggah.',
     dihapus: 'Template berhasil dihapus.',
 }
-
-const formatTanggal = (iso: string) =>
-    new Date(iso).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' })
 
 async function TemplateList({ searchParams }: Props) {
     const { pesan } = await searchParams

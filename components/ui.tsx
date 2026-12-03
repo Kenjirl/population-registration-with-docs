@@ -26,6 +26,10 @@ export function Badge({ children }: { children: ReactNode }) {
 // Rows and templates made by the admin; guests can't change them
 export const ADMIN_ONLY = 'Data ini dibuat admin. Hanya admin yang bisa mengubah atau menghapusnya.'
 
+export function GuestPill() {
+    return <span className="whitespace-nowrap rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700">by guest</span>
+}
+
 export function AdminPill() {
     return <span className="whitespace-nowrap rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">by admin</span>
 }
@@ -72,3 +76,6 @@ export function Page({ children }: { children: ReactNode }) {
 export function formatNik(nik: string) {
     return /^\d{16}$/.test(nik) ? `${nik.slice(0, 6)} ${nik.slice(6, 12)} ${nik.slice(12)}` : nik
 }
+
+export const formatTanggal = (iso: string) =>
+    new Date(iso).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' })

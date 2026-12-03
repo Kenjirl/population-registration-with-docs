@@ -120,7 +120,7 @@ Before any code: one mockup covering the sidebar, the login page, the list with 
 
     Done when: an uploaded template prints a resident, a template with `{nama` is rejected at upload, and a guest can't delete the domisili template.
 
-- [ ] **UI-14: Pagination and sorting**
+- [x] **UI-14: Pagination and sorting**
 
     - 20 rows per page, using `?page=` with `.range()` and `count: 'exact'`.
     - Sortable columns: Nama, NIK, Tanggal lahir and Dibuat, using `?sort=nama&dir=asc`. The column name is checked against that list before it reaches the query.

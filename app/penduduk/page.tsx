@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Suspense } from 'react'
-import { Badge, button, Card, formatNik, input, Page, PageHeader } from '@/components/ui'
+import { AdminPill, Badge, button, Card, formatNik, input, Page, PageHeader } from '@/components/ui'
+import { isAdmin } from '@/lib/auth'
 import { supabase } from '@/lib/supabase'
 
 export const metadata: Metadata = { title: 'Data Penduduk' }
@@ -22,9 +23,9 @@ async function PendudukTable({ searchParams }: Props) {
     // NIKs are shown in groups ("320101 120590 0001"), so a pasted NIK may contain spaces
     const nikTerm = term.replace(/ /g, '')
 
-    let query = supabase.from('penduduk').select('id, nik, nama, jenis_kelamin, alamat').order('nama')
+    let query = supabase.from('penduduk').select('id, nik, nama, jenis_kelamin, alamat, created_by').order('nama')
     if (term) query = query.or(`nama.ilike.*${term}*,nik.ilike.*${nikTerm}*`)
-    const { data, error } = await query
+    const [{ data, error }, admin] = await Promise.all([query, isAdmin()])
 
     return (
         <>
@@ -81,9 +82,11 @@ async function PendudukTable({ searchParams }: Props) {
                                     <tr key={p.id} className="relative border-b bg-white border-slate-100 last:border-0 hover:bg-slate-50 has-[:popover-open]:bg-slate-50 has-[.row-link:focus-visible]:outline-2 has-[.row-link:focus-visible]:-outline-offset-2 has-[.row-link:focus-visible]:outline-accent">
                                         <td className="whitespace-nowrap px-4 py-3 font-mono text-[13.5px] tabular-nums">{formatNik(p.nik)}</td>
                                         <td className="px-4 py-3">
+                                            {/* guests on admin rows get the read-only view, so the link says "lihat" instead of "ubah" */}
                                             <Link href={`/penduduk/${p.id}/edit`} className="row-link font-medium after:absolute after:inset-0 focus-visible:outline-none">
-                                                {p.nama}<span className="sr-only">, ubah data</span>
+                                                {p.nama}<span className="sr-only">, {admin || p.created_by !== 'admin' ? 'ubah' : 'lihat'} data</span>
                                             </Link>
+                                            {p.created_by === 'admin' && <span className="ml-2"><AdminPill /></span>}
                                         </td>
                                         <td className="px-4 py-3">
                                             {p.jenis_kelamin ? <Badge>{GENDER[p.jenis_kelamin as 'L' | 'P']}</Badge> : <span className="text-slate-600">-</span>}

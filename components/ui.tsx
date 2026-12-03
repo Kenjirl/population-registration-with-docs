@@ -5,6 +5,7 @@ const BUTTON = {
     primary: 'border-accent bg-accent text-white hover:border-accent-hover hover:bg-accent-hover',
     secondary: 'border-slate-300 bg-white text-slate-900 hover:border-slate-400 hover:bg-slate-50',
     danger: 'border-red-300 bg-white text-red-700 hover:border-red-400 hover:bg-red-50',
+    dangerSolid: 'border-red-700 bg-red-700 text-white hover:border-red-800 hover:bg-red-800',
 }
 
 // Same look for <button> and <Link>: pass the result to className
@@ -20,6 +21,13 @@ export function Card({ children, className = '' }: { children: ReactNode; classN
 
 export function Badge({ children }: { children: ReactNode }) {
     return <span className="rounded border border-slate-200 bg-slate-100 px-2 py-0.5 text-[13px] font-medium text-slate-700">{children}</span>
+}
+
+// Rows and templates made by the admin; guests can't change them
+export const ADMIN_ONLY = 'Data ini dibuat admin. Hanya admin yang bisa mengubah atau menghapusnya.'
+
+export function AdminPill() {
+    return <span className="whitespace-nowrap rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">by admin</span>
 }
 
 type Crumb = { href?: string; label: string }

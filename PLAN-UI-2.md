@@ -96,7 +96,7 @@ Before any code: one mockup covering the sidebar, the login page, the list with 
 
     Done when: a wrong password shows the error, a correct one shows "Admin" in the sidebar, and the session survives a reload but not "Keluar".
 
-- [ ] **UI-12: `created_by` on residents**
+- [x] **UI-12: `created_by` on residents**
 
     - Saving: on insert, `created_by` comes from `isAdmin()`. Update and delete add `.eq('created_by', 'guest')` when the user isn't admin, and check that a row was really changed. If no row changed, they return "Data ini dibuat admin. Hanya admin yang bisa mengubah atau menghapusnya."
     - Display:

@@ -2,6 +2,8 @@
 
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
+import { ADMIN_ONLY } from '@/components/ui'
+import { isAdmin } from '@/lib/auth'
 import { supabase } from '@/lib/supabase'
 
 export type Penduduk = {
@@ -39,10 +41,21 @@ export async function savePenduduk(id: string | null, _prev: FormState, formData
         return { error: 'Jenis kelamin harus L atau P.', values }
     }
 
-    const { error } = id
-        ? await supabase.from('penduduk').update(values).eq('id', id)
-        : await supabase.from('penduduk').insert(values)
+    const admin = await isAdmin()
+    let error, changed = true
+    if (id) {
+        // Guests may only touch guest rows; created_by is never updated, so the owner stays
+        let query = supabase.from('penduduk').update(values).eq('id', id)
+        if (!admin) query = query.eq('created_by', 'guest')
+        const res = await query.select('id')
+        error = res.error
+        changed = (res.data?.length ?? 0) > 0
+    } else {
+        // created_by comes from the session, never from the form
+        error = (await supabase.from('penduduk').insert({ ...values, created_by: admin ? 'admin' : 'guest' })).error
+    }
 
+    if (!error && !changed) return { error: ADMIN_ONLY, values }
     if (error) {
         // 23505 = Postgres "unique violation": this NIK already exists
         return { error: error.code === '23505' ? 'NIK sudah terdaftar.' : error.message, values }
@@ -52,9 +65,13 @@ export async function savePenduduk(id: string | null, _prev: FormState, formData
     redirect('/penduduk?pesan=disimpan')
 }
 
-export async function deletePenduduk(id: string) {
-    const { error } = await supabase.from('penduduk').delete().eq('id', id)
-    if (error) throw new Error(error.message)
+export async function deletePenduduk(id: string): Promise<string> {
+    let query = supabase.from('penduduk').delete().eq('id', id)
+    if (!(await isAdmin())) query = query.eq('created_by', 'guest')
+    const { data, error } = await query.select('id')
+    if (error) return error.message
+    // Only reachable from a stale page or a direct post: guests never see the delete button on admin rows
+    if (data.length === 0) return ADMIN_ONLY
 
     revalidatePath('/penduduk')
     redirect('/penduduk?pesan=dihapus')

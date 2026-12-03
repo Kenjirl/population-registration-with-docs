@@ -2,10 +2,12 @@
 
 import { useId, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
+import { DateRange, rentangLabel } from '@/components/date-range'
 import { parseUmur, UMUR_MAX, umurLabel } from '@/lib/umur'
 
 type Option = { value: string; label: string; count: number }
-export type FilterField = { key: string; label: string; options?: Option[] } // no options: the age range slider
+// options: a checklist; otherwise kind picks the age slider or the date range picker
+export type FilterField = { key: string; label: string; options?: Option[]; kind?: 'umur' | 'tanggal' }
 type Row = { key: string; values: string[] }
 
 const chevron = (
@@ -41,6 +43,7 @@ export function FilterBuilder({ fields, active }: { fields: FilterField[]; activ
     const text = (r: Row) => {
         const f = field(r.key)
         if (!r.values.length) return 'Pilih…'
+        if (f.kind === 'tanggal') return rentangLabel(r.values[0])
         if (!f.options) { const u = parseUmur(r.values[0]); return u ? umurLabel(u) : 'Pilih…' }
         return r.values.map((v) => f.options!.find((o) => o.value === v)?.label ?? v).join(', ')
     }
@@ -94,11 +97,13 @@ export function FilterBuilder({ fields, active }: { fields: FilterField[]; activ
                                         </svg>
                                     </button>
                                 </div>
-                                <Picker id={popoverId(r.key)} label={f.label} values={r.values}
+                                <Picker id={popoverId(r.key)} label={f.label} values={r.values} wide={f.kind === 'tanggal'}
                                     onApply={(values, from) => update(rows.map((x) => (x === r ? { ...x, values } : x)), from)}>
                                     {(draft, setDraft) => f.options
                                         ? <Checklist options={f.options} draft={draft} setDraft={setDraft} />
-                                        : <AgeRange draft={draft} setDraft={setDraft} />}
+                                        : f.kind === 'tanggal'
+                                            ? <DateRange draft={draft} setDraft={setDraft} />
+                                            : <AgeRange draft={draft} setDraft={setDraft} />}
                                 </Picker>
                             </div>
                         )
@@ -120,17 +125,18 @@ export function FilterBuilder({ fields, active }: { fields: FilterField[]; activ
 
 // Native popover anchored under its pill (like the Cetak menu). Changes stay a draft until Terapkan;
 // closing it any other way (Escape, a click outside) throws the draft away.
-function Picker({ id, label, values, onApply, children }: {
+function Picker({ id, label, values, wide, onApply, children }: {
     id: string
     label: string
     values: string[]
+    wide?: boolean
     onApply: (values: string[], from: HTMLElement) => void
     children: (draft: string[], setDraft: (v: string[]) => void) => ReactNode
 }) {
     const [draft, setDraft] = useState(values)
     return (
         <div id={id} popover="auto" onToggle={(e) => { if (e.newState === 'open') setDraft(values) }}
-            className="inset-auto m-0 my-1 w-72 max-w-[calc(100vw-1rem)] rounded-xl border border-slate-200 bg-white p-1.5 text-sm text-slate-900 [position-area:bottom_span-right] [position-try-fallbacks:flip-block]">
+            className={`inset-auto m-0 my-1 ${wide ? 'w-max' : 'w-72'} max-w-[calc(100vw-1rem)] rounded-xl border border-slate-200 bg-white p-1.5 text-sm text-slate-900 [position-area:bottom_span-right] [position-try-fallbacks:flip-block]`}>
             <p className="px-2.5 pb-1 pt-1.5 text-xs font-medium text-slate-500">{label}</p>
             {children(draft, setDraft)}
             <div className="mt-1.5 flex items-center justify-between gap-2 border-t border-slate-100 px-1 pt-1.5">

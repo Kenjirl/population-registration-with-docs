@@ -11,13 +11,14 @@ import { isAdmin } from '@/lib/auth'
 import { searchFilter } from '@/lib/cari'
 import { supabase } from '@/lib/supabase'
 import { UUID } from '@/lib/surat'
+import { awalHari, hariBerikutnya, parseRentang } from '@/lib/tanggal'
 import { lahirPalingLambat, parseUmur, umur } from '@/lib/umur'
 import type { Penduduk } from './actions'
 
 export const metadata: Metadata = { title: 'Data Penduduk' }
 
 // agama and jk may repeat (?agama=Islam&agama=Kristen): ticked checkboxes submit that way
-type Props = { searchParams: Promise<{ q?: string; page?: string; sort?: string; dir?: string; agama?: string | string[]; umur?: string; jk?: string | string[]; per?: string; lihat?: string }> }
+type Props = { searchParams: Promise<{ q?: string; page?: string; sort?: string; dir?: string; agama?: string | string[]; umur?: string; lahir?: string; dibuat?: string; jk?: string | string[]; per?: string; lihat?: string }> }
 
 // Rows-per-page choices; anything else in ?per= falls back to 20
 const PER_PAGE = [10, 20, 50, 100]
@@ -28,7 +29,7 @@ type Sort = keyof typeof SORT
 const GENDER = { L: 'Laki-laki', P: 'Perempuan' } as const
 
 // Filters from the toolbar or the landing-page chart; "-" means "not filled in". Values outside these lists are ignored.
-type Filter = { agama: string[]; jk: string[]; umur?: string }
+type Filter = { agama: string[]; jk: string[]; umur?: string; lahir?: string; dibuat?: string }
 const BELUM = 'Belum diisi'
 
 const list = (v?: string | string[]) => [...new Set((Array.isArray(v) ? v : v ? [v] : []).map((s) => s.trim()).filter(Boolean))]
@@ -48,12 +49,16 @@ async function PendudukTable({ searchParams }: Props) {
     const { q = '', page: pageParam, sort: sortParam = '', dir: dirParam, per: perParam, lihat, ...rawFilter } = await searchParams
     const perPage = PER_PAGE.find((n) => String(n) === perParam) ?? 20
     const umur = parseUmur(rawFilter.umur)
+    const lahir = parseRentang(rawFilter.lahir)
+    const dibuat = parseRentang(rawFilter.dibuat)
     const filter: Filter = {
         agama: list(rawFilter.agama),
         jk: list(rawFilter.jk).filter((v) => ['L', 'P', '-'].includes(v)),
         umur: umur ? rawFilter.umur : undefined,
+        lahir: lahir ? rawFilter.lahir : undefined,
+        dibuat: dibuat ? rawFilter.dibuat : undefined,
     }
-    const filtered = Boolean(filter.agama.length || filter.jk.length || umur)
+    const filtered = Boolean(filter.agama.length || filter.jk.length || umur || lahir || dibuat)
     const sort: Sort = Object.hasOwn(SORT, sortParam) ? sortParam as Sort : 'nama'
     const dir = dirParam === 'desc' ? 'desc' : 'asc'
     const page = Math.max(1, Number.parseInt(pageParam ?? '', 10) || 1)
@@ -74,6 +79,11 @@ async function PendudukTable({ searchParams }: Props) {
         // age <= max: not old enough to be max + 1
         if (umur.max !== undefined) query = query.gt('tanggal_lahir', lahirPalingLambat(hariIni, umur.max + 1))
     }
+    if (lahir?.dari) query = query.gte('tanggal_lahir', lahir.dari)
+    if (lahir?.sampai) query = query.lte('tanggal_lahir', lahir.sampai)
+    // created_at is a timestamp: a day runs from its Jakarta midnight up to (not including) the next one
+    if (dibuat?.dari) query = query.gte('created_at', awalHari(dibuat.dari))
+    if (dibuat?.sampai) query = query.lt('created_at', awalHari(hariBerikutnya(dibuat.sampai)))
     const [{ data, count, error }, admin, { data: templates }, { data: optionRows }, { data: dilihat }] = await Promise.all([
         // id as tie-breaker so rows with the same name never jump between pages
         query.order(SORT[sort], { ascending: dir === 'asc', nullsFirst: false }).order('id').range(from, from + perPage - 1),
@@ -111,6 +121,8 @@ async function PendudukTable({ searchParams }: Props) {
         for (const v of filter.agama) params.append('agama', v)
         for (const v of filter.jk) params.append('jk', v)
         if (filter.umur) params.set('umur', filter.umur)
+        if (filter.lahir) params.set('lahir', filter.lahir)
+        if (filter.dibuat) params.set('dibuat', filter.dibuat)
         if (next.sort !== 'nama' || next.dir !== 'asc') { params.set('sort', next.sort); params.set('dir', next.dir) }
         if (perPage !== 20) params.set('per', String(perPage))
         if (next.page > 1) params.set('page', String(next.page))
@@ -146,11 +158,15 @@ async function PendudukTable({ searchParams }: Props) {
                             ...(filter.agama.length ? [{ key: 'agama', values: filter.agama }] : []),
                             ...(filter.umur ? [{ key: 'umur', values: [filter.umur] }] : []),
                             ...(filter.jk.length ? [{ key: 'jk', values: filter.jk }] : []),
+                            ...(filter.lahir ? [{ key: 'lahir', values: [filter.lahir] }] : []),
+                            ...(filter.dibuat ? [{ key: 'dibuat', values: [filter.dibuat] }] : []),
                         ]}
                         fields={[
                             { key: 'agama', label: 'Agama', options: [...agamaOptions, { value: '-', label: BELUM, count: agamaCount.get('-') ?? 0 }] },
-                            { key: 'umur', label: 'Umur' },
+                            { key: 'umur', label: 'Umur', kind: 'umur' },
                             { key: 'jk', label: 'Jenis kelamin', options: [...Object.entries(GENDER), ['-', BELUM]].map(([value, label]) => ({ value, label, count: jkCount.get(value) ?? 0 })) },
+                            { key: 'lahir', label: 'Tanggal lahir', kind: 'tanggal' },
+                            { key: 'dibuat', label: 'Tanggal dibuat', kind: 'tanggal' },
                         ]} />
                     {(q || filtered) && (
                         <Link href={perPage === 20 ? '/penduduk' : `/penduduk?per=${perPage}`}

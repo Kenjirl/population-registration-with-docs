@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ActiveNav, LoginLink, Nav } from "@/components/nav";
+import { ThemeButton, ThemeScript } from "@/components/theme";
 import { QuickSearch } from "@/components/quick-search";
 import { Toast } from "@/components/toast";
 import { button } from "@/components/ui";
@@ -33,10 +34,7 @@ async function Account() {
   const admin = await isAdmin();
   return (
     <div className="flex items-center justify-between gap-2">
-      <div>
-        <p className="font-semibold">{admin ? "Admin" : "Tamu"}</p>
-        {admin && <p className="text-[13px] text-slate-600">Semua data</p>}
-      </div>
+      <p className="font-semibold">{admin ? "Admin" : "Tamu"}</p>
       {admin ? (
         <form action={logoutAction}>
           <button className={`${button()} px-3 text-sm`}>Keluar</button>
@@ -60,13 +58,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="id"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
       <body className="min-h-full bg-slate-100 text-slate-900 md:flex">
+        <ThemeScript />
         <aside className="relative flex min-h-14 items-center justify-between border-b border-slate-200 bg-white px-4 print:hidden md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:flex-col md:items-stretch md:justify-start md:border-r md:border-b-0 md:px-3 md:py-4">
-          <Link href="/" className="flex min-h-11 items-center gap-2.5 font-semibold md:px-2">
-            <span aria-hidden="true" className="grid size-8 place-items-center rounded-md bg-accent text-[13px] font-bold text-white">SK</span>
-            SIKEP
-          </Link>
+          <div className="flex items-center gap-1 md:justify-between">
+            <Link href="/" className="flex min-h-11 items-center gap-2.5 font-semibold md:px-2">
+              <span aria-hidden="true" className="grid size-8 place-items-center rounded-md bg-accent text-[13px] font-bold text-white">SK</span>
+              SIKEP
+            </Link>
+            <ThemeButton />
+          </div>
           <QuickSearch />
           {/* usePathname needs Suspense under cacheComponents; the fallback is the same nav, nothing active */}
           <Suspense fallback={<Nav account={account} />}>

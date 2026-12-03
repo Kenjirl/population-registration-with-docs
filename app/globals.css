@@ -9,9 +9,10 @@
 }
 
 /* Dark mode: flip each colour scale (50<->950, 100<->900...) so every existing class turns dark
-   without dark: variants. screen only, so printing stays light. */
-@media screen and (prefers-color-scheme: dark) {
-  :root {
+   without dark: variants. screen only, so printing stays light.
+   data-theme is set before paint by the script in app/layout.tsx (saved choice, else the system setting). */
+@media screen {
+  :root[data-theme="dark"] {
     color-scheme: dark;
     /* card surface: a step lighter than the page (slate-100 -> slate-900) */
     --color-white: oklch(24% 0.042 263);

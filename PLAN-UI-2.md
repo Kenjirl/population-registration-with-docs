@@ -173,7 +173,7 @@ Before any code: one mockup covering the sidebar, the login page, the list with 
 
     Done when: you can find and open a resident by NIK using only the keyboard, from every page.
 
-- [ ] **UI-20: Drag-and-drop template upload**
+- [x] **UI-20: Drag-and-drop template upload**
 
     - The file input on `/template` becomes a drop zone: drop a `.docx` or click to choose, with the file name and size shown before uploading.
     - The `.docx` type and the 2 MB limit are checked in the browser first for a quick message. The server checks from UI-13 stay, and server errors (such as a broken `{nama` tag) show inside the drop zone.

@@ -184,6 +184,7 @@ export default function Home() {
                 <p className="mt-2 leading-relaxed text-slate-700">
                     SIKEP adalah proyek belajar. Desa dan semua data di dalamnya fiktif. Jangan masukkan data penduduk asli.
                 </p>
+                <p className="mt-2 leading-relaxed text-slate-700">Guest data is reset daily.</p>
             </section>
         </Page>
     )

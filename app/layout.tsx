@@ -35,7 +35,7 @@ async function Account() {
     <div className="flex items-center justify-between gap-2">
       <div>
         <p className="font-semibold">{admin ? "Admin" : "Tamu"}</p>
-        <p className="text-[13px] text-slate-600">{admin ? "Semua data" : "Hanya data tamu"}</p>
+        {admin && <p className="text-[13px] text-slate-600">Semua data</p>}
       </div>
       {admin ? (
         <form action={logoutAction}>

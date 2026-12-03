@@ -157,7 +157,7 @@ Before any code: one mockup covering the sidebar, the login page, the list with 
 
     Done when: clicking each bar shows exactly as many rows as the bar says, and `?umur=abc` shows the full list.
 
-- [ ] **UI-18: Quick view drawer**
+- [x] **UI-18: Quick view drawer**
 
     - Clicking a resident's name in the list opens a panel from the right (native `<dialog>`, full width on a phone) with all of the resident's data, the `by admin` pill, Cetak with the template picker, and Ubah (hidden for guests on admin rows, as in UI-12).
     - The open resident is in the URL (`?lihat=<id>`), so Back closes the panel and the link can be shared. The id is checked as a UUID before the query.

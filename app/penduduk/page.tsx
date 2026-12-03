@@ -6,14 +6,17 @@ import { Suspense } from 'react'
 import { AdminPill, Badge, GuestPill, button, Card, formatNik, formatTanggal, Page, PageHeader } from '@/components/ui'
 import { AutoSubmitSelect } from '@/components/auto-submit-select'
 import { FilterBuilder } from '@/components/filter-builder'
+import { QuickViewDrawer, QuickViewLink } from '@/components/quick-view'
 import { isAdmin } from '@/lib/auth'
 import { supabase } from '@/lib/supabase'
-import { lahirPalingLambat, parseUmur } from '@/lib/umur'
+import { UUID } from '@/lib/surat'
+import { lahirPalingLambat, parseUmur, umur } from '@/lib/umur'
+import type { Penduduk } from './actions'
 
 export const metadata: Metadata = { title: 'Data Penduduk' }
 
 // agama and jk may repeat (?agama=Islam&agama=Kristen): ticked checkboxes submit that way
-type Props = { searchParams: Promise<{ q?: string; page?: string; sort?: string; dir?: string; agama?: string | string[]; umur?: string; jk?: string | string[]; per?: string }> }
+type Props = { searchParams: Promise<{ q?: string; page?: string; sort?: string; dir?: string; agama?: string | string[]; umur?: string; jk?: string | string[]; per?: string; lihat?: string }> }
 
 // Rows-per-page choices; anything else in ?per= falls back to 20
 const PER_PAGE = [10, 20, 50, 100]
@@ -41,7 +44,7 @@ function anyOf<Q extends { in: (c: string, v: string[]) => Q; is: (c: string, v:
 }
 
 async function PendudukTable({ searchParams }: Props) {
-    const { q = '', page: pageParam, sort: sortParam = '', dir: dirParam, per: perParam, ...rawFilter } = await searchParams
+    const { q = '', page: pageParam, sort: sortParam = '', dir: dirParam, per: perParam, lihat, ...rawFilter } = await searchParams
     const perPage = PER_PAGE.find((n) => String(n) === perParam) ?? 20
     const umur = parseUmur(rawFilter.umur)
     const filter: Filter = {
@@ -73,13 +76,17 @@ async function PendudukTable({ searchParams }: Props) {
         // age <= max: not old enough to be max + 1
         if (umur.max !== undefined) query = query.gt('tanggal_lahir', lahirPalingLambat(hariIni, umur.max + 1))
     }
-    const [{ data, count, error }, admin, { data: templates }, { data: optionRows }] = await Promise.all([
+    const [{ data, count, error }, admin, { data: templates }, { data: optionRows }, { data: dilihat }] = await Promise.all([
         // id as tie-breaker so rows with the same name never jump between pages
         query.order(SORT[sort], { ascending: dir === 'asc', nullsFirst: false }).order('id').range(from, from + perPage - 1),
         isAdmin(),
         supabase.from('template_surat').select('id, nama').order('created_at'),
         // shortcut: option counts in JS over at most 1000 rows, like the landing-page chart
         supabase.from('penduduk').select('agama, jenis_kelamin'),
+        // ?lihat= comes from the URL: anything that isn't a UUID never reaches the query, and no match shows no drawer
+        typeof lihat === 'string' && UUID.test(lihat)
+            ? supabase.from('penduduk').select('*').eq('id', lihat).maybeSingle<Penduduk & { created_at: string }>()
+            : { data: null },
     ])
     // Checklist options with how many residents have each; a value typed into the URL stays listed even with 0
     const tally = (values: (string | null)[], selected: string[]) => {
@@ -218,9 +225,9 @@ async function PendudukTable({ searchParams }: Props) {
                                         <td className="whitespace-nowrap px-4 py-3 font-mono text-[13.5px] tabular-nums">{formatNik(p.nik)}</td>
                                         <td className="px-4 py-3">
                                             {/* guests on admin rows get the read-only view, so the link says "lihat" instead of "ubah" */}
-                                            <Link href={`/penduduk/${p.id}/edit`} className="row-link font-medium after:absolute after:inset-0 focus-visible:outline-none">
-                                                {p.nama}<span className="sr-only">, {admin || p.created_by !== 'admin' ? 'ubah' : 'lihat'} data</span>
-                                            </Link>
+                                            <QuickViewLink id={p.id} href={`/penduduk/${p.id}/edit`} className="row-link font-medium after:absolute after:inset-0 focus-visible:outline-none">
+                                                {p.nama}<span className="sr-only">, lihat data</span>
+                                            </QuickViewLink>
                                         </td>
                                         <td className="px-4 py-3">{p.created_by === 'admin' ? <AdminPill /> : <GuestPill />}</td>
                                         <td className="whitespace-nowrap px-4 py-3 tabular-nums">{p.tanggal_lahir ? formatTanggal(p.tanggal_lahir) : '-'}</td>
@@ -256,7 +263,73 @@ async function PendudukTable({ searchParams }: Props) {
                     </div>
                 </>)}
             </Card>
+            {/* key: a different resident gets a fresh dialog */}
+            {dilihat && <QuickView key={dilihat.id} p={dilihat} admin={admin} templates={templates ?? []} />}
         </>
+    )
+}
+
+async function QuickView({ p, admin, templates }: { p: Penduduk & { created_at: string }; admin: boolean; templates: { id: string; nama: string }[] }) {
+    await connection() // the age needs today's date per request
+    const hariIni = new Date().toISOString().slice(0, 10)
+    const rows: [string, string | null][] = [
+        ['Tempat lahir', p.tempat_lahir],
+        ['Tanggal lahir', p.tanggal_lahir && `${formatTanggal(p.tanggal_lahir)} (${umur(p.tanggal_lahir, hariIni)} tahun)`],
+        ['Jenis kelamin', p.jenis_kelamin && GENDER[p.jenis_kelamin]],
+        ['Agama', p.agama],
+        ['Pekerjaan', p.pekerjaan],
+        ['Alamat', p.alamat],
+        ['Dibuat', formatTanggal(p.created_at)],
+    ]
+    return (
+        <QuickViewDrawer id={p.id} labelledBy="lihat-nama">
+            <div className="flex h-full flex-col">
+                <div className="flex items-start gap-3 border-b border-slate-200 p-5">
+                    <div className="min-w-0 flex-1">
+                        <h2 id="lihat-nama" className="text-lg font-semibold">{p.nama}</h2>
+                        <p className="mt-1 flex flex-wrap items-center gap-2 text-sm">
+                            <span className="font-mono tabular-nums text-slate-700">{formatNik(p.nik)}</span>
+                            {p.created_by === 'admin' ? <AdminPill /> : <GuestPill />}
+                        </p>
+                    </div>
+                    {/* method="dialog": closes the dialog without JS of its own; onClose then updates the URL */}
+                    <form method="dialog"><button aria-label="Tutup" className={`${button()} min-h-10 px-3`}>✕</button></form>
+                </div>
+                <div className="flex-1 overflow-y-auto p-5">
+                    <dl className="grid grid-cols-[8rem_1fr] gap-x-4 gap-y-3 text-sm">
+                        {rows.map(([label, value]) => (
+                            <div key={label} className="contents">
+                                <dt className="text-slate-600">{label}</dt>
+                                <dd className={value ? '' : 'text-slate-600'}>{value || '-'}</dd>
+                            </div>
+                        ))}
+                    </dl>
+                    <h3 className="mt-6 border-t border-slate-200 pt-4 text-sm text-slate-600">Cetak dokumen</h3>
+                    {templates.length === 0 && (
+                        <Link href="/template" className="mt-2 flex min-h-11 items-center font-medium underline-offset-4 hover:underline">Belum ada template. Unggah dulu.</Link>
+                    )}
+                    <ul className="mt-1">
+                        {templates.map((t) => (
+                            <li key={t.id} className="flex items-center gap-1">
+                                <a href={`/penduduk/${p.id}/cetak?template=${t.id}`} target="_blank"
+                                    className="flex min-h-11 min-w-0 flex-1 items-center rounded-md px-2 font-medium hover:bg-slate-100">
+                                    {t.nama}
+                                </a>
+                                <a href={`/api/penduduk/${p.id}/surat?template=${t.id}`}
+                                    className="flex min-h-11 items-center rounded-md px-2 text-sm text-slate-700 hover:bg-slate-100 hover:text-slate-900">
+                                    Unduh<span className="sr-only"> {t.nama} (.docx)</span>
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+                <div className="flex justify-end gap-2 border-t border-slate-200 p-4">
+                    <form method="dialog"><button className={button()}>Tutup</button></form>
+                    {/* same rule as the edit page: guests can't change admin rows (the server checks again on save) */}
+                    {(admin || p.created_by !== 'admin') && <Link href={`/penduduk/${p.id}/edit`} className={button('primary')}>Ubah data</Link>}
+                </div>
+            </div>
+        </QuickViewDrawer>
     )
 }
 

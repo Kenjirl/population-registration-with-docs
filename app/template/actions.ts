@@ -19,6 +19,13 @@ export async function uploadTemplate(_prev: string, formData: FormData): Promise
     if (!file.name.toLowerCase().endsWith('.docx')) return 'Berkas harus berformat .docx.'
     if (file.size > MAX_BYTES) return 'Ukuran berkas paling besar 2 MB.'
 
+    // The print menu lists templates by name, so two with the same name can't be told apart.
+    // ilike without wildcards = equal ignoring case; % and _ in the name are escaped so they match literally.
+    const { data: same, error: lookupError } = await supabase.from('template_surat')
+        .select('id').ilike('nama', nama.replace(/[\\%_]/g, '\\$&')).limit(1)
+    if (lookupError) return lookupError.message
+    if (same.length) return 'Nama template sudah dipakai. Pakai nama lain.'
+
     // Compile now, so a broken tag shows up here instead of when someone prints a letter
     const bytes = await file.arrayBuffer()
     try {

@@ -1,0 +1,212 @@
+[
+  {
+    "nik": "3201011403857001",
+    "nama": "Agus Pratama",
+    "tempat_lahir": "Bandung",
+    "tanggal_lahir": "1985-03-14",
+    "jenis_kelamin": "L",
+    "alamat": "Jl. Mawar No. 3, RT 01/RW 01",
+    "agama": "Islam",
+    "pekerjaan": "Petani"
+  },
+  {
+    "nik": "3201011606017020",
+    "nama": "Arif Rahman",
+    "tempat_lahir": "Karawang",
+    "tanggal_lahir": "2001-06-16",
+    "jenis_kelamin": "L",
+    "alamat": "Jl. Anggrek No. 14, RT 02/RW 01",
+    "agama": "Islam",
+    "pekerjaan": "Karyawan swasta"
+  },
+  {
+    "nik": "3201012803507014",
+    "nama": "Bambang Sutrisno",
+    "tempat_lahir": "Yogyakarta",
+    "tanggal_lahir": "1950-03-28",
+    "jenis_kelamin": "L",
+    "alamat": "Jl. Kenari No. 11, RT 01/RW 03",
+    "agama": "Islam",
+    "pekerjaan": "Pensiunan"
+  },
+  {
+    "nik": "3201014108627019",
+    "nama": "Dewi Sartika",
+    "tempat_lahir": "Cirebon",
+    "tanggal_lahir": "1962-08-01",
+    "jenis_kelamin": "P",
+    "alamat": "Jl. Kenari No. 11, RT 01/RW 03",
+    "agama": "Islam",
+    "pekerjaan": "Pedagang"
+  },
+  {
+    "nik": "3201011908127008",
+    "nama": "Dimas Saputra",
+    "tempat_lahir": "Bandung",
+    "tanggal_lahir": "2012-08-19",
+    "jenis_kelamin": "L",
+    "alamat": "Jl. Cempaka No. 21, RT 04/RW 02",
+    "agama": "Islam",
+    "pekerjaan": "Pelajar"
+  },
+  {
+    "nik": "3201014309987013",
+    "nama": "Fitri Handayani",
+    "tempat_lahir": "Bekasi",
+    "tanggal_lahir": "1998-09-03",
+    "jenis_kelamin": "P",
+    "alamat": "Dusun Cibodas, RT 02/RW 05",
+    "agama": "Islam",
+    "pekerjaan": "Karyawan swasta"
+  },
+  {
+    "nik": "3201011106757010",
+    "nama": "Hendrik Wijaya",
+    "tempat_lahir": "Jakarta",
+    "tanggal_lahir": "1975-06-11",
+    "jenis_kelamin": "L",
+    "alamat": "Jl. Teratai No. 7, RT 03/RW 03",
+    "agama": "Buddha",
+    "pekerjaan": "Pedagang"
+  },
+  {
+    "nik": "3201012512707018",
+    "nama": "Iwan Setiawan",
+    "tempat_lahir": "Purwakarta",
+    "tanggal_lahir": "1970-12-25",
+    "jenis_kelamin": "L",
+    "alamat": "Jl. Kenanga No. 5, RT 03/RW 01",
+    "agama": "Islam",
+    "pekerjaan": "Sopir"
+  },
+  {
+    "nik": "3201015204157017",
+    "nama": "Ketut Ayu Lestari",
+    "tempat_lahir": "Gianyar",
+    "tanggal_lahir": "2015-04-12",
+    "jenis_kelamin": "P",
+    "alamat": "Dusun Sukamaju, RT 01/RW 04",
+    "agama": "Hindu",
+    "pekerjaan": "Pelajar"
+  },
+  {
+    "nik": "3201016310807011",
+    "nama": "Lie Mei Ling",
+    "tempat_lahir": "Pontianak",
+    "tanggal_lahir": "1980-10-23",
+    "jenis_kelamin": "P",
+    "alamat": "Jl. Teratai No. 7, RT 03/RW 03",
+    "agama": "Konghucu",
+    "pekerjaan": "Wiraswasta"
+  },
+  {
+    "nik": "3201013005837004",
+    "nama": "Made Wirawan",
+    "tempat_lahir": "Denpasar",
+    "tanggal_lahir": "1983-05-30",
+    "jenis_kelamin": "L",
+    "alamat": "Dusun Sukamaju, RT 01/RW 04",
+    "agama": "Hindu",
+    "pekerjaan": "Wiraswasta"
+  },
+  {
+    "nik": "3201014812907005",
+    "nama": "Maria Fransiska",
+    "tempat_lahir": "Kupang",
+    "tanggal_lahir": "1990-12-08",
+    "jenis_kelamin": "P",
+    "alamat": "Jl. Flamboyan No. 2, RT 02/RW 03",
+    "agama": "Katolik",
+    "pekerjaan": "Perawat"
+  },
+  {
+    "nik": "3201016702087009",
+    "nama": "Nur Aisyah",
+    "tempat_lahir": "Tasikmalaya",
+    "tanggal_lahir": "2008-02-27",
+    "jenis_kelamin": "P",
+    "alamat": "Jl. Mawar No. 3, RT 01/RW 01",
+    "agama": "Islam",
+    "pekerjaan": "Pelajar"
+  },
+  {
+    "nik": "1231312312312311",
+    "nama": "qeqweqweqweqweqwe",
+    "tempat_lahir": null,
+    "tanggal_lahir": null,
+    "jenis_kelamin": null,
+    "alamat": null,
+    "agama": null,
+    "pekerjaan": null
+  },
+  {
+    "nik": "3201016107927002",
+    "nama": "Rina Kusuma",
+    "tempat_lahir": "Garut",
+    "tanggal_lahir": "1992-07-21",
+    "jenis_kelamin": "P",
+    "alamat": "Jl. Anggrek No. 8, RT 02/RW 01",
+    "agama": "Islam",
+    "pekerjaan": "Guru"
+  },
+  {
+    "nik": "3201010901957012",
+    "nama": "Rudi Hermawan",
+    "tempat_lahir": "Subang",
+    "tanggal_lahir": "1995-01-09",
+    "jenis_kelamin": "L",
+    "alamat": "Dusun Cibodas, RT 02/RW 05",
+    "agama": "Islam",
+    "pekerjaan": "Buruh"
+  },
+  {
+    "nik": "3201013011057016",
+    "nama": "Samuel Tanoto",
+    "tempat_lahir": "Manado",
+    "tanggal_lahir": "2005-11-30",
+    "jenis_kelamin": "L",
+    "alamat": "Jl. Kamboja No. 4, RT 03/RW 02",
+    "agama": "Kristen",
+    "pekerjaan": "Mahasiswa"
+  },
+  {
+    "nik": "3201014504587007",
+    "nama": "Sri Wahyuni",
+    "tempat_lahir": "Sumedang",
+    "tanggal_lahir": "1958-04-05",
+    "jenis_kelamin": "P",
+    "alamat": "Jl. Cempaka No. 21, RT 04/RW 02",
+    "agama": "Islam",
+    "pekerjaan": "Ibu rumah tangga"
+  },
+  {
+    "nik": "3201015507877015",
+    "nama": "Theresia Ndun",
+    "tempat_lahir": "Ende",
+    "tanggal_lahir": "1987-07-15",
+    "jenis_kelamin": "P",
+    "alamat": "Jl. Flamboyan No. 9, RT 02/RW 03",
+    "agama": "Katolik",
+    "pekerjaan": "Bidan"
+  },
+  {
+    "nik": "3201011709657006",
+    "nama": "Wahyu Hidayat",
+    "tempat_lahir": "Cianjur",
+    "tanggal_lahir": "1965-09-17",
+    "jenis_kelamin": "L",
+    "alamat": "Jl. Cempaka No. 21, RT 04/RW 02",
+    "agama": "Islam",
+    "pekerjaan": "Pensiunan"
+  },
+  {
+    "nik": "3201010211787003",
+    "nama": "Yohanes Simanjuntak",
+    "tempat_lahir": "Medan",
+    "tanggal_lahir": "1978-11-02",
+    "jenis_kelamin": "L",
+    "alamat": "Jl. Kamboja No. 15, RT 03/RW 02",
+    "agama": "Kristen",
+    "pekerjaan": "Pedagang"
+  }
+]

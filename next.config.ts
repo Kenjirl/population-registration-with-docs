@@ -7,6 +7,10 @@ const nextConfig: NextConfig = {
     // Template uploads: 2 MB file + room for the multipart overhead (default is 1 MB)
     serverActions: { bodySizeLimit: "2.1mb" },
   },
+  // The cron reads these .docx files at runtime to restore deleted admin templates
+  outputFileTracingIncludes: {
+    "/api/keepalive": ["./supabase/seed/templates/**/*"],
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
